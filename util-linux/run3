@@ -1,6 +1,6 @@
 name: "util-linux"
 version: "2.41.3"
-release: "3"
+release: "4"
 description: "Linux Utilities"
 sources:
  - "https://mirrors.edge.kernel.org/pub/linux/utils/util-linux/v2.41/util-linux-${version}.tar.xz"
@@ -19,9 +19,11 @@ package {
 }
 
 postinstall {
- exec "getent group tty >/dev/null || addgroup tty"
- exec "[ ! -e /usr/bin/wall ] || { chgrp tty /usr/bin/wall && chmod g+s /usr/bin/wall; }"
- exec "[ ! -e /usr/bin/write ] || { chgrp tty /usr/bin/write && chmod g+s /usr/bin/write; }"
+ exec "getent group tty >/dev/null || addgroup tty || true"
+ # Setgid wall/write are convenience bits, not required for the rootfs. Some
+ # staging sandboxes cannot change group ownership on installed files.
+ exec "[ ! -e /usr/bin/wall ] || { chgrp tty /usr/bin/wall && chmod g+s /usr/bin/wall; } || true"
+ exec "[ ! -e /usr/bin/write ] || { chgrp tty /usr/bin/write && chmod g+s /usr/bin/write; } || true"
 }
 
 
