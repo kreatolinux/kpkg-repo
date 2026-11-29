@@ -1,5 +1,5 @@
 name: "nss"
-version: "3.131.1"
+version: "3.134"
 release: "1"
 description: "network stuff"
 sources:
@@ -7,7 +7,7 @@ sources:
   - "bundle.sh"
   - "certdata2pem.py"
 sha256sum:
-  - "b1dbc1d9e7f3f8455dfb6d58ec8f7229d8a8450c629a9e69ef2ef6081f359056"
+  - "bb3b300b457f44da9a9486917c3b33bbc5935ae3cdf60aa759a6880889439c50"
   - "SKIP"
   - "SKIP"
 depends:

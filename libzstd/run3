@@ -1,11 +1,11 @@
 name: "libzstd"
-version: "1.5.1"
+version: "1.6.0"
 release: "2"
 description: "Facebook's zstd library"
 sources:
  - "https://github.com/facebook/zstd/releases/download/v${version}/zstd-${version}.tar.gz"
 sha256sum:
- - "e28b2f2ed5710ea0d3a1ecac3f6a947a016b972b9dd30242369010e5f53d7002"
+ - "2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8"
 depends:
  - "lz4"
 build_depends:
