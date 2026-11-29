@@ -1,11 +1,11 @@
 name: "libyaml"
-version: "0.2.5"
+version: "0.2.7"
 release: "1"
 description: "A C library for parsing and emitting YAML"
 sources:
  - "https://github.com/yaml/libyaml/releases/download/${version}/yaml-${version}.tar.gz"
 sha256sum:
- - "c642ae9b75fee120b2d96c712538bd2cf283228d2337df2cf2988e3c02678ef4"
+ - "0c39256b8be0fc689f5c7bfdea1bc9f3fb1fd648468fd3cc6fd375e09ffb6f13"
 build_depends:
  - "libtool"
  - "gmake"

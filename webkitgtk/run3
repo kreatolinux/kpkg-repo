@@ -1,11 +1,11 @@
 name: "webkitgtk"
-version: "2.54.1"
+version: "2.54.3"
 release: "2"
 description: "webkit"
 sources:
   - "https://webkitgtk.org/releases/webkitgtk-$version.tar.xz"
 sha256sum:
-  - "ea0bbb02dbdbc596874a4e7ad35b66645b3e0a232bd0e4081de5ed92eb0a397d"
+  - "2779c1b46f88762e8400650271ba14452dc4e30b37059981552d8b562b7d0862"
 depends:
   - "libtool"
   - "libxt"

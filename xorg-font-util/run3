@@ -1,11 +1,11 @@
 name: "xorg-font-util"
-version: "1.4.1"
+version: "1.4.2"
 release: "1"
 description: "xorg"
 sources:
  - "https://www.x.org/releases/individual/font/font-util-${version}.tar.gz"
 sha256sum:
- - "f029ae80cdd75d89bee7f7af61c21e07982adfb9f72344a158b99f91f77ef5ed"
+ - "6ccf9a65f4c229c611680251f1125f4c9a2071eeb13433c66ac146fe2d4c0d6c"
 build_depends:
  - "gmake"
 

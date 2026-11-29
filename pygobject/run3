@@ -1,11 +1,11 @@
 name: "pygobject"
-version: "3.58.0"
+version: "3.59.0"
 release: "1"
 description: "Python bindings for gobject-introspection"
 sources:
  - "https://download.gnome.org/sources/pygobject/${version.split('.')[0:2].join('.')}/pygobject-${version}.tar.gz"
 sha256sum:
- - "45068697de3ffe46840ca369705f23118b34db4f7deb63f6eff079a6734ddcca"
+ - "62fc52cba426017137bbb2f5ec15e08f9684bd54599075769776c19c90ce7b90"
 depends:
  - "python"
  - "pycairo"

@@ -1,11 +1,11 @@
 name: "fontconfig"
-version: "2.17.0"
+version: "2.18.4"
 release: "1"
 description: "fontconfig"
 sources:
  - "https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/$version/fontconfig-$version.tar.gz"
 sha256sum:
- - "741416e1cc5132f5df533a96070453c0e0fdd137de60e0adb684bb52d06f0e05"
+ - "cecf4125622ed674d5630b6deaeff43e3695afe197bdcc560363a1820d858112"
 depends:
  - "expat"
  - "freetype"
