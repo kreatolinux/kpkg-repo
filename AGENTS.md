@@ -62,7 +62,7 @@ package { macro package --configure; }
 - Pulls latest kpkg/krep binaries from kreatolinux/src workflow
 - Mounts repo to `/etc/kpkg/repos/main`
 - Builds with `kpkg build <pkg> --yes`
-- Pushes to S3 (MinIO) on master merges
+- Pushes package archives to S3-compatible object storage (iDrive E2) on master merges, using the pinned `s5cmd` client; `AWS_ENDPOINT` holds a bare host and is normalised to `https://` in the workflow
 
 ## Symlinks
 
