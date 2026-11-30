@@ -24,7 +24,7 @@ opt_depends:
 
 build {
   local nautilusEnabled = "false"
-  if ${exec("kpkg info nautilus")}.exit() == 0 {
+  if ${exec("kpkg info nautilus").exit()} == 0 {
     global nautilusEnabled = "true"
   }
 

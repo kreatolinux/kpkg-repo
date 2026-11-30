@@ -24,7 +24,7 @@ prepare {
 
 build {
 
-  if ${exec("command -v systemd")}.exit() != 0 {
+  if ${exec("command -v systemd").exit()} != 0 {
     local extraArgs = "--disable-systemd-services"
   }
 

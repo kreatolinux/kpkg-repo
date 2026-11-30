@@ -28,10 +28,10 @@ opt_depends:
 
 build {
   local extraArgs = "-DENABLE_OAUTH2_WEBKITGTK4=OFF"
-  if ${exec("command -v systemctl")}.exit() != 0 {
+  if ${exec("command -v systemctl").exit()} != 0 {
     global extraArgs = "$extraArgs -DWITH_SYSTEMDUSERUNITDIR=no"
   }
-  if ${exec("kpkg info gtk4")}.exit() != 0 {
+  if ${exec("kpkg info gtk4").exit()} != 0 {
     global extraArgs = "$extraArgs -DENABLE_GTK4=OFF"
   }
 

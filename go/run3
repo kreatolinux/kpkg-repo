@@ -14,7 +14,7 @@ build_depends:
   - "gmake"
 
 build {
-  if ${exec("command -v go")}.exit() != 0 {
+  if ${exec("command -v go").exit()} != 0 {
     print "go: go not found to bootstrap, downloading binary to bootstrap..."
     local arch = "${exec("uname -m").output()}"
     # Go release tarballs use Go's arch names, which differ from uname -m

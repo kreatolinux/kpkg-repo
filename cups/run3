@@ -23,7 +23,7 @@ build {
   # but _cups_getdata_t does not declare them.
   exec "patch -Np1 -i ../cups-dest.patch"
 
-  if ${exec("command -v systemctl")}.exit() != 0 {
+  if ${exec("command -v systemctl").exit()} != 0 {
     local extraArgs = "--disable-systemd"
   }
 
