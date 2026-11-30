@@ -18,7 +18,7 @@ backup:
   - "etc/bluetooth/main.conf"
 
 build {
-  if ${exec("command -v systemctl")}.exit() == 0 {
+  if ${exec("command -v systemctl").exit()} == 0 {
     local extraArgs = "--with-systemdsystemunitdir=/usr/lib/systemd/system --with-systemduserunitdir=/usr/lib/systemd/user"
   } else {
     local extraArgs = "--disable-systemd"

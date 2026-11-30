@@ -13,7 +13,7 @@ build {
 
 package {
   macro package --configure
-  if ${exec("test -d $ROOT/usr/bin")}.exit() != 0 {
+  if ${exec("test -d $ROOT/usr/bin").exit()} != 0 {
     exec "mkdir -p $ROOT/usr/bin"
   }
   exec "ln -s pkgconf $ROOT/usr/bin/pkg-config"

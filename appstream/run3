@@ -32,7 +32,7 @@ build {
  exec "mv meson.build.new meson.build"
 
  local systemdSupport = "false"
- if ${exec("command -v systemctl")}.exit() == 0 {
+ if ${exec("command -v systemctl").exit()} == 0 {
   global systemdSupport = "true"
  }
 

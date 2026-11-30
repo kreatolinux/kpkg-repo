@@ -74,7 +74,7 @@ prepare {
 
 build {
   local extraArgs = ""
-  if ${exec("kpkg info xwayland")}.exit() != 0 {
+  if ${exec("kpkg info xwayland").exit()} != 0 {
     global extraArgs = "-Dxwayland=false"
   }
 

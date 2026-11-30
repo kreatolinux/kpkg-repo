@@ -21,7 +21,7 @@ package {
   exec "chown -R root:root ."
   exec "cp -v -af docbook.cat *.dtd ent/ *.mod  $ROOT/usr/share/xml/docbook/xml-dtd-$version"
 
-  if ${exec("test -e $ROOT/etc/xml/docbook")}.exit() != 0 {
+  if ${exec("test -e $ROOT/etc/xml/docbook").exit()} != 0 {
     exec "xmlcatalog --noout --create $ROOT/etc/xml/docbook"
   }
 
@@ -49,7 +49,7 @@ package {
 
 postinstall {
 
-  if ${exec("test -e /etc/xml/catalog")}.exit() != 0 {
+  if ${exec("test -e /etc/xml/catalog").exit()} != 0 {
     exec "xmlcatalog --noout --create /etc/xml/catalog"
   }
 
