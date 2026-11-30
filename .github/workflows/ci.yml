@@ -338,6 +338,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -372,6 +373,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -406,6 +408,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -440,6 +443,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -474,6 +478,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -508,6 +513,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -542,6 +548,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -576,6 +583,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -610,6 +618,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -644,6 +653,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -678,6 +688,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -712,6 +723,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -746,6 +758,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -780,6 +793,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -814,6 +828,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -848,6 +863,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -882,6 +898,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -916,6 +933,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -950,6 +968,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -984,6 +1003,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -1018,6 +1038,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -1052,6 +1073,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -1086,6 +1108,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -1120,6 +1143,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -1154,6 +1178,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -1188,6 +1213,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -1222,6 +1248,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -1256,6 +1283,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -1290,6 +1318,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -1324,6 +1353,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -1358,6 +1388,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}
@@ -1392,6 +1423,7 @@ jobs:
       AWS_KEY_ID: ${{ secrets.AWS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
       AWS_BUCKET: ${{ secrets.AWS_BUCKET }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
       OTEL_ENDPOINT: ${{ secrets.OTEL_ENDPOINT }}
       OTEL_USERNAME: ${{ secrets.OTEL_USERNAME }}
       OTEL_PASSWORD: ${{ secrets.OTEL_PASSWORD }}

@@ -59,6 +59,8 @@ on:
         required: true
       AWS_BUCKET:
         required: true
+      AWS_REGION:
+        required: false
       OTEL_ENDPOINT:
         required: true
       OTEL_USERNAME:
@@ -160,15 +162,90 @@ jobs:
           fi
           echo "KPKG_BIN=$KPKG_BIN" >> $GITHUB_ENV
 
-      - name: Install MinIO client
+      - name: Install s5cmd
         if: ${{ !inputs.pr_validation && github.event_name != 'pull_request' }}
         run: |
-          MC_ARCH=$([ "${{ matrix.arch }}" = "arm64" ] && echo arm64 || echo amd64)
-          MC_VERSION=RELEASE.2025-08-13T08-35-41Z
-          curl -fL -o /tmp/mc "https://github.com/minio/mc/releases/download/${MC_VERSION}/mc.linux-${MC_ARCH}.${MC_VERSION}"
-          chmod +x /tmp/mc
-          mv /tmp/mc /bin/mc
-          mc alias set minio "${{ secrets.AWS_ENDPOINT }}" "${{ secrets.AWS_KEY_ID }}" "${{ secrets.AWS_SECRET_ACCESS_KEY }}" --api s3v4
+          set -eu
+          S5_ARCH=$([ "${{ matrix.arch }}" = "arm64" ] && echo Linux-arm64 || echo Linux-64bit)
+          S5_VERSION=2.3.0
+          S5_ASSET="s5cmd_${S5_VERSION}_${S5_ARCH}.tar.gz"
+          S5_DIR=$(mktemp -d)
+          S5_URL="https://github.com/peak/s5cmd/releases/download/v${S5_VERSION}"
+          curl -fsSL --retry 3 -o "$S5_DIR/$S5_ASSET" "$S5_URL/$S5_ASSET"
+          curl -fsSL --retry 3 -o "$S5_DIR/s5cmd_checksums.txt" "$S5_URL/s5cmd_checksums.txt"
+          # The binary is static Go, so it runs on every builder image libc.
+          (cd "$S5_DIR" && grep -E "  ${S5_ASSET}\$" s5cmd_checksums.txt | sha256sum -c -)
+          tar -xzf "$S5_DIR/$S5_ASSET" -C "$S5_DIR" s5cmd
+          chmod +x "$S5_DIR/s5cmd"
+          mv "$S5_DIR/s5cmd" /bin/s5cmd
+          s5cmd version
+
+      - name: Configure object storage
+        if: ${{ !inputs.pr_validation && github.event_name != 'pull_request' }}
+        env:
+          RAW_ENDPOINT: ${{ secrets.AWS_ENDPOINT }}
+          RAW_REGION: ${{ secrets.AWS_REGION || vars.AWS_REGION }}
+          RAW_KEY_ID: ${{ secrets.AWS_KEY_ID }}
+          RAW_SECRET: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          RAW_BUCKET: ${{ secrets.AWS_BUCKET }}
+        run: |
+          set -eu
+          # AWS_ENDPOINT is stored as a bare host (for example
+          # frankfurt-2.idrivee2-XX.com). Every S3 client needs a scheme, and
+          # iDrive E2 is TLS-only, so normalise once here instead of relying on
+          # a client that happens to tolerate a missing scheme.
+          endpoint=$(printf '%s' "$RAW_ENDPOINT" | tr -d '[:space:]' | sed -e 's:/*$::')
+          case "$endpoint" in
+            http://*|https://*) ;;
+            *) endpoint="https://$endpoint" ;;
+          esac
+          case "$endpoint" in
+            http://?*|https://?*) ;;
+            *) echo "AWS_ENDPOINT is empty or unusable: '$RAW_ENDPOINT'" >&2; exit 1 ;;
+          esac
+          # E2 signs with a fixed region; setting it here also stops s5cmd from
+          # probing the bucket for its region on every command. The value comes
+          # from the AWS_REGION secret, then a repository variable of the same
+          # name, then this literal.
+          region=$(printf '%s' "$RAW_REGION" | tr -d '[:space:]')
+          [ -n "$region" ] || region=eu-central-1
+          bucket=$(printf '%s' "$RAW_BUCKET" | tr -d '[:space:]')
+          [ -n "$bucket" ] || { echo "AWS_BUCKET secret is empty" >&2; exit 1; }
+          {
+            echo "S3_ENDPOINT_URL=$endpoint"
+            echo "KPKG_BUCKET=$bucket"
+            echo "AWS_ACCESS_KEY_ID=$RAW_KEY_ID"
+            echo "AWS_SECRET_ACCESS_KEY=$RAW_SECRET"
+            echo "AWS_REGION=$region"
+            echo "AWS_DEFAULT_REGION=$region"
+          } >> "$GITHUB_ENV"
+          echo "object storage endpoint: $endpoint (region $region)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify object storage
+        if: ${{ !inputs.pr_validation && github.event_name != 'pull_request' }}
+        run: |
+          set -eu
+          # The key must be unique per matrix entry: this level runs up to 16
+          # jobs in parallel and a shared key lets one job delete the object
+          # another job is about to check.
+          probe="s3://$KPKG_BUCKET/ci-status/${{ github.run_id }}/${{ github.run_attempt }}/_probe-${{ matrix.arch }}-${{ matrix.component_id }}"
+          probe_file=$(mktemp)
+          # Cleanup never decides success: a publish key may legitimately lack
+          # s3:DeleteObject, and the probe must still report a working bucket.
+          trap 'rm -f "$probe_file"; s5cmd rm "$probe" >/dev/null 2>&1 || true' EXIT
+          printf '%s %s %s\n' "${{ github.run_id }}" "${{ matrix.arch }}" "$(date -u +%FT%TZ)" > "$probe_file"
+          # A broken endpoint or expired key has to fail here, loudly. Otherwise
+          # it resurfaces later as "every dependency failed", which is the
+          # symptom this probe exists to remove.
+          if s5cmd cp "$probe_file" "$probe" && s5cmd head "$probe"; then
+            echo "✅ object storage writable: $S3_ENDPOINT_URL/$KPKG_BUCKET (region $AWS_REGION)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "❌ object storage unreachable or unwritable: $S3_ENDPOINT_URL bucket '$KPKG_BUCKET'" >> "$GITHUB_STEP_SUMMARY"
+          echo "--- bucket listing (diagnostic):" >&2
+          s5cmd ls "s3://$KPKG_BUCKET/" 2>&1 | head -20 >&2 || true
+          echo "object storage preflight failed; fix the endpoint, bucket or credentials before builds run" >&2
+          exit 1
 
       - name: Check dependency results
         id: dependency-gate
@@ -179,19 +256,49 @@ jobs:
             echo "blocked=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          missing=""
+          absent=""
+          unverified=""
           # Component IDs are hex strings; split their comma-separated list
           # without Bash arrays or here-strings (container run steps use sh).
           for dependency in $(printf '%s' "${{ matrix.dependencies }}" | tr ',' ' '); do
-            marker="minio/${{ secrets.AWS_BUCKET }}/ci-status/${{ github.run_id }}/${{ github.run_attempt }}/${{ matrix.arch }}/$dependency"
-            if ! mc stat "$marker" >/dev/null 2>&1; then
+            marker="s3://$KPKG_BUCKET/ci-status/${{ github.run_id }}/${{ github.run_attempt }}/${{ matrix.arch }}/$dependency"
+            is_missing=true
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              if head_err=$(s5cmd head "$marker" 2>&1); then
+                is_missing=false
+                break
+              fi
+              # Reachability was already proven by the object storage probe, so
+              # an absent marker means the dependency really did not publish.
+              # s5cmd words that as `ERROR "head s3://...": given object s3://...
+              # not found`; "no object found" only comes from list operations,
+              # so it must not be matched here. Anything else may be transient
+              # and is retried, because a masked infrastructure failure would
+              # otherwise look exactly like a dependency failure.
+              case "$head_err" in
+                *"not found"*|*NoSuchKey*|*NotFound*) break ;;
+              esac
+              attempt=$((attempt + 1))
+              [ "$attempt" -le 3 ] && sleep 3
+            done
+            if [ "$is_missing" = true ]; then
               blocked=true
-              missing="$missing $dependency"
+              case "$head_err" in
+                *"not found"*|*NoSuchKey*|*NotFound*) absent="$absent $dependency" ;;
+                *) unverified="$unverified $dependency" ;;
+              esac
             fi
           done
           echo "blocked=$blocked" >> "$GITHUB_OUTPUT"
-          if [ "$blocked" = true ]; then
-            echo "⏭️ ${{ matrix.packages }} blocked by failed dependency component(s):$missing" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$absent" ]; then
+            echo "⏭️ ${{ matrix.packages }} blocked by failed dependency component(s):$absent" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -n "$unverified" ]; then
+            # Never report an unreadable marker as a failed dependency: that
+            # misreports an infrastructure problem as a broken package.
+            echo "⚠️ ${{ matrix.packages }} blocked: marker(s) could not be read for:$unverified (object storage error, not necessarily a failed dependency)" >> "$GITHUB_STEP_SUMMARY"
+            echo "unverified markers:$unverified" >&2
           fi
 
       - name: Verify telemetry label policy
@@ -545,55 +652,93 @@ jobs:
             core.summary.addRaw(`Created: ${created}, Skipped (already open): ${skipped}`);
             await core.summary.write();
 
-      - name: Upload packages through MinIO
+      - name: Upload packages to object storage
         if: inputs.push == 'true' && !inputs.pr_validation && github.event_name != 'pull_request' && steps.dependency-gate.outputs.blocked != 'true' && steps.useless-check.outputs.is_useless != 'true'
         run: |
-          upload_with_retry() {
-            local retries=3
-            local cooldown=5
-            local attempt=1
-
-            while [ $attempt -le $retries ]; do
-              echo "Upload attempt $attempt of $retries..."
-              archives_ok=true
-
-              if [ -d "/var/cache/kpkg/archives" ] && [ -n "$(ls -A /var/cache/kpkg/archives 2>/dev/null)" ]; then
-                echo "Copying archives..."
-                mc cp --recursive /var/cache/kpkg/archives/* minio/${{ secrets.AWS_BUCKET }}/archives/ || archives_ok=false
-              fi
-
-              # Source-cache entries may be dangling links to extracted files.
-              # They are optional; archive publication and its marker must not
-              # fail after a successful package build because one is absent.
-              if [ -d "/var/cache/kpkg/sources" ] && [ -n "$(ls -A /var/cache/kpkg/sources 2>/dev/null)" ]; then
-                echo "Copying available sources..."
-                mc cp --recursive /var/cache/kpkg/sources/* minio/${{ secrets.AWS_BUCKET }}/sources/ || \
-                  echo "Warning: some optional source-cache objects were not uploaded"
-              fi
-
-              if [ "$archives_ok" = true ]; then
-                echo "Package upload successful on attempt $attempt"
-                return 0
-              fi
-
-              if [ $attempt -eq $retries ]; then
+          set -eu
+          # Upload one directory, retrying a whole failed pass. s5cmd retries
+          # individual requests itself; this loop covers the endpoint dying
+          # midway through a pass.
+          upload_dir() {
+            src="$1"
+            dest="$2"
+            fatal="$3"
+            slug="$4"
+            list_file="/tmp/s5cmd-$slug-cmds.txt"
+            # One cp command per regular file. A wildcard expansion cannot be
+            # used: s5cmd resolves the whole expansion before transferring, so
+            # one missing or dangling entry aborts the entire copy, and --stat
+            # reports commands rather than objects, which makes a count check
+            # useless. A file list isolates failures and counts per object.
+            : > "$list_file"
+            # -L follows links into the extracted trees the source cache points
+            # at; dangling links still resolve to nothing and are skipped.
+            find -L "$src" -type f 2>/dev/null | while IFS= read -r f; do
+              printf 'cp --raw "%s" "%s/%s"\n' "$f" "$dest" "${f#"$src"/}"
+            done > "$list_file"
+            expected=$(wc -l < "$list_file" | tr -d ' ')
+            if [ "$expected" -eq 0 ]; then
+              if [ "$fatal" = true ]; then
+                echo "No files to upload from $src, but this upload is required"
                 return 1
               fi
-              echo "Upload failed; waiting $cooldown seconds before retry..."
-              sleep $cooldown
+              echo "No files to upload from $src"
+              return 0
+            fi
+            attempt=1
+            while [ "$attempt" -le 3 ]; do
+              log="/tmp/s5cmd-$slug-$attempt.log"
+              echo "Uploading $expected file(s) from $src to $dest (attempt $attempt)..."
+              if s5cmd --stat run "$list_file" >"$log" 2>&1; then
+                uploaded=$(awk '$1 == "cp" { ok = $NF } END { print ok + 0 }' "$log")
+                tail -n 6 "$log"
+                if [ "$uploaded" -lt "$expected" ]; then
+                  echo "Only $uploaded of $expected object(s) uploaded from $src"
+                else
+                  echo "✅ $uploaded object(s) uploaded from $src"
+                  return 0
+                fi
+              else
+                echo "Upload of $src failed on attempt $attempt:"
+                tail -n 20 "$log"
+              fi
+              sleep 5
               attempt=$((attempt + 1))
             done
+            if [ "$fatal" = true ]; then
+              return 1
+            fi
+            echo "Warning: some optional object(s) from $src were not uploaded"
+            return 0
           }
 
-          upload_with_retry
+          # Archive publication is mandatory. An empty or missing archive
+          # directory means nothing was built, and this step must not publish a
+          # success marker on top of that: the old ls -A guard silently skipped
+          # the upload and let the marker step claim success.
+          # Paths stay relative to the source directory, so archives/<file>
+          # keeps the object layout the mirror already serves.
+          # The return value has to be honoured: without it a failed archive
+          # upload would be swallowed and the step would report success.
+          upload_dir /var/cache/kpkg/archives "s3://$KPKG_BUCKET/archives" true archives || exit 1
 
+          # Source-cache entries may be dangling links to extracted files.
+          # They are optional; archive publication and its marker must not
+          # fail after a successful package build because one is absent.
+          if [ -d /var/cache/kpkg/sources ] && [ -n "$(ls -A /var/cache/kpkg/sources 2>/dev/null)" ]; then
+            upload_dir /var/cache/kpkg/sources "s3://$KPKG_BUCKET/sources" false sources || true
+          fi
 
       - name: Publish dependency success marker
         if: success() && inputs.push == 'true' && !inputs.pr_validation && github.event_name != 'pull_request' && steps.dependency-gate.outputs.blocked != 'true'
         run: |
+          set -eu
           marker=$(mktemp)
+          key="s3://$KPKG_BUCKET/ci-status/${{ github.run_id }}/${{ github.run_attempt }}/${{ matrix.arch }}/${{ matrix.component_id }}"
           printf '%s\n' "${{ matrix.packages }}" > "$marker"
-          mc cp "$marker" "minio/${{ secrets.AWS_BUCKET }}/ci-status/${{ github.run_id }}/${{ github.run_attempt }}/${{ matrix.arch }}/${{ matrix.component_id }}"
+          s5cmd cp "$marker" "$key"
+          # Downstream levels gate on this object, so confirm it really landed.
+          s5cmd head "$key" >/dev/null
 
       - name: Install dependencies for upterm session
         if: failure() && steps.dependency-gate.outputs.blocked != 'true' && github.event_name == 'workflow_dispatch' && inputs.enable_upterm_ssh == true
