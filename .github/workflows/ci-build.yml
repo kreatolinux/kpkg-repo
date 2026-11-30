@@ -237,13 +237,28 @@ jobs:
           # A broken endpoint or expired key has to fail here, loudly. Otherwise
           # it resurfaces later as "every dependency failed", which is the
           # symptom this probe exists to remove.
-          if s5cmd cp "$probe_file" "$probe" && s5cmd head "$probe"; then
+          if probe_err=$( { s5cmd cp "$probe_file" "$probe" && s5cmd head "$probe"; } 2>&1 ); then
             echo "✅ object storage writable: $S3_ENDPOINT_URL/$KPKG_BUCKET (region $AWS_REGION)" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          echo "$probe_err" >&2
           echo "❌ object storage unreachable or unwritable: $S3_ENDPOINT_URL bucket '$KPKG_BUCKET'" >> "$GITHUB_STEP_SUMMARY"
-          echo "--- bucket listing (diagnostic):" >&2
-          s5cmd ls "s3://$KPKG_BUCKET/" 2>&1 | head -20 >&2 || true
+          # Name the cause instead of leaving a bare 403. E2 answers a missing
+          # bucket with AccessDenied, so the bucket name and the key scope have
+          # to be reported together rather than guessed apart.
+          case "$probe_err" in
+            *InvalidAccessKeyId*) hint="key id not recognised by this endpoint (wrong endpoint, or a revoked/rotated key)" ;;
+            *SignatureDoesNotMatch*) hint="secret does not match the key id, or the signing region is wrong" ;;
+            *NoSuchBucket*) hint="bucket '$KPKG_BUCKET' does not exist at this endpoint" ;;
+            *AccessDenied*) hint="key is valid but not allowed here: check that bucket '$KPKG_BUCKET' exists in this E2 account and that the key may write to it" ;;
+            *) hint="unexpected S3 error, see the message above" ;;
+          esac
+          echo "likely cause: $hint" >> "$GITHUB_STEP_SUMMARY"
+          echo "likely cause: $hint" >&2
+          # Bucket-level: if even this fails the key is scoped to a single
+          # bucket or the endpoint belongs to another account.
+          echo "--- buckets this key can see (diagnostic):" >&2
+          s5cmd ls 2>&1 | head -20 >&2 || true
           echo "object storage preflight failed; fix the endpoint, bucket or credentials before builds run" >&2
           exit 1
 
