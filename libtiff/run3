@@ -1,11 +1,11 @@
 name: "libtiff"
-version: "4.5.1"
+version: "4.7.2"
 release: "1"
 description: "Library to read TIFF files"
 sources:
   - "https://download.osgeo.org/libtiff/tiff-$version.tar.gz"
 sha256sum:
-  - "d7f38b6788e4a8f5da7940c5ac9424f494d8a79eba53d555f4a507167dca5e2b"
+  - "672bd7d10aee4606171afb864f3570b83340f6a33e2c186dc0512f7145ffdf6a"
 depends:
   - "libjpeg-turbo"
 build_depends:

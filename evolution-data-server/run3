@@ -1,11 +1,11 @@
 name: "evolution-data-server"
-version: "3.62.1"
-release: "2"
+version: "3.62.2"
+release: "1"
 description: "Evolution data and calendar service libraries"
 sources:
   - "https://download.gnome.org/sources/evolution-data-server/${version.split('.')[0:2].join('.')}/evolution-data-server-$version.tar.xz"
 sha256sum:
-  - "b75c823445d7d30bca797eee929809e8d389abbb8d471f68ae2af60972779f26"
+  - "7872fc206b682e8fd8899bb251ad8790704f7b84f3bade48700051333573253d"
 depends:
   - "libtool"
   - "libical"
@@ -28,10 +28,10 @@ opt_depends:
 
 build {
   local extraArgs = "-DENABLE_OAUTH2_WEBKITGTK4=OFF"
-  if ${exec("command -v systemctl")}.exit() != 0 {
+  if ${exec("command -v systemctl").exit()} != 0 {
     global extraArgs = "$extraArgs -DWITH_SYSTEMDUSERUNITDIR=no"
   }
-  if ${exec("kpkg info gtk4")}.exit() != 0 {
+  if ${exec("kpkg info gtk4").exit()} != 0 {
     global extraArgs = "$extraArgs -DENABLE_GTK4=OFF"
   }
 

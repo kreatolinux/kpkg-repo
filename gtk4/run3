@@ -1,11 +1,11 @@
 name: "gtk4"
-version: "4.24.1"
+version: "4.24.2"
 release: "1"
 description: "gtk4"
 sources:
  - "https://download.gnome.org/sources/gtk/${version.split('.')[0:2].join('.')}/gtk-${version}.tar.xz"
 sha256sum:
- - "e98abe720e16129c8c0f50761dee0a2e9ae2478055e31018f6cf977fcf6513e9"
+ - "05561abc25d1b1400136bf79ab68830cb4b053d1922ae97e551b3f19755bf3cb"
 depends:
  - "libdrm"
  - "libx11"

@@ -1,11 +1,11 @@
 name: "dracut"
-version: "112"
+version: "113"
 release: "1"
 description: "Event driven initramfs infrastructure"
 sources:
  - "https://github.com/dracut-ng/dracut-ng/archive/refs/tags/${version}.tar.gz"
 sha256sum:
- - "839d21eb4bd27bb0ee40d74c9da46df088c2e1425fcd8c3ea62b7e3a3dd28a91"
+ - "a476ed20c8675ab6fd760a8210b2393afca0321d411747f3976f54fbb4b436b3"
 depends:
  - "bash"
  - "kmod"
