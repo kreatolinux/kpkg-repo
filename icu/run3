@@ -11,6 +11,11 @@ build_depends:
 
 build {
  cd "source"
+ # stubdata/Makefile.in assigns TARGET only when the static data library
+ # is built; otherwise $(TARGET) comes from the environment. CI exports
+ # TARGET=default (its kpkg --target value) into every build step, and
+ # make then tries to build a target literally named "default".
+ env TARGET=""
  macro build 
 }
 
