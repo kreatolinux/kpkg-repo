@@ -1,9 +1,9 @@
 name: "getty-ttyAMA0"
-description: "Serial console getty (arm64)."
+description: "Serial console getty (arm64); idles when the port has no UART."
 type: "simple"
 restart: "always"
 
 service {
   terminal true
-  exec "/bin/busybox getty 115200 ttyAMA0 vt100"
+  exec "/usr/libexec/kreato-serial-getty ttyAMA0 vt100"
 }

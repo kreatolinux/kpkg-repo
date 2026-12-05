@@ -1,6 +1,6 @@
 name: "kreato-fs-essentials"
 version: "0.0.2"
-release: "19"
+release: "20"
 description: "Kreato Linux filesystem essentials, seperated from src/kreastrap/overlay"
 no_chkupd: true
 sources:
@@ -34,6 +34,7 @@ package {
  exec "chmod 0600 $ROOT/etc/shadow"
  exec "cp -r usr/ $ROOT"
  exec "chmod 0755 $ROOT/usr/libexec/kreato-sysusers"
+ exec "chmod 0755 $ROOT/usr/libexec/kreato-serial-getty"
  exec "[ ! -d var ] || cp -r var/ $ROOT"
  # /var/run must be the FHS symlink to /run, not a directory.
  exec "rm -rf $ROOT/var/run"

@@ -1,9 +1,9 @@
 name: "getty-ttyS0"
-description: "Serial console getty (x86_64)."
+description: "Serial console getty (x86_64); idles when the port has no UART."
 type: "simple"
 restart: "always"
 
 service {
   terminal true
-  exec "/bin/busybox getty 115200 ttyS0 vt100"
+  exec "/usr/libexec/kreato-serial-getty ttyS0 vt100"
 }

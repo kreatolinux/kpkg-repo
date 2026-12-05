@@ -1,0 +1,35 @@
+#!/bin/sh
+# Serial console getty for the getty-ttyS0 and getty-ttyAMA0 units.
+#
+# The kernel registers ttyS0..ttyS3 whether or not a UART answers behind them,
+# so /dev/ttyS0 exists on machines and VMs that have no serial port. busybox
+# getty cannot use such a port: it fails, sleeps ten seconds and exits, and a
+# `restart: "always"` unit then restarts it forever. Jumpstart's start limit
+# (5 starts in 10 seconds) never catches that, because every attempt takes
+# longer than the whole window.
+#
+# serial_core reports a registered port with no hardware as type 0
+# (PORT_UNKNOWN), and a port whose driver never bound has no sysfs node at all.
+# In both cases idle instead of exiting, so the unit stays up and quiet. A tty
+# outside serial_core (no `type` attribute) gets the getty as before. The check
+# runs once per start: a UART whose driver binds later (a modular PCI serial
+# card) needs `jumpctl restart getty-TTY`.
+#
+# usage: kreato-serial-getty TTY [TERM]
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+tty=${1:?usage: kreato-serial-getty TTY [TERM]}
+term=${2:-vt100}
+
+node=/sys/class/tty/$tty
+if [ ! -e "$node" ]; then
+	exec /bin/busybox sleep infinity
+fi
+type=
+if [ -r "$node/type" ]; then
+	IFS= read -r type < "$node/type" || :
+fi
+if [ "$type" = 0 ]; then
+	exec /bin/busybox sleep infinity
+fi
+exec /bin/busybox getty 115200 "$tty" "$term"
