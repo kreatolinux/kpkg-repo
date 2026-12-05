@@ -5,7 +5,7 @@ description: "ccache - a fast compiler cache"
 sources:
   - "https://github.com/ccache/ccache/archive/refs/tags/v$version.tar.gz"
 sha256sum:
-  - f769f9e3ad7fc9e8faf68bcc4f63ba52f246df49bb378924b2529d6f05b76161
+  - 1c0ab6951e89aaa072b6425c4a9623c15060284b7657424e00de1fe633aaae1c
 depends:
   - cmake
   - gcc
