@@ -1,0 +1,47 @@
+#!/bin/sh
+# DHCP for the live medium under the native core. The live image ships no
+# network manager, so busybox udhcpc leases an address on every wired interface
+# and keeps renewing it; without a lease it keeps retrying, so a cable plugged
+# in later still gets one. Wireless interfaces are skipped: nothing here can
+# associate them.
+set -u
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+pids=
+# jumpstart signals only the main process when the unit has no cgroup; take the
+# clients down with it so a restart does not leave a second udhcpc per NIC.
+trap 'kill $pids 2>/dev/null; wait; exit 0' TERM INT HUP
+
+ip link set lo up
+host=$(cat /proc/sys/kernel/hostname 2>/dev/null || echo kreato-live)
+
+scan() {
+	for dev in /sys/class/net/*; do
+		ifname=${dev##*/}
+		[ "$ifname" = lo ] && continue
+		# Hardware only (no bridges or veths), Ethernet only (ARPHRD_ETHER = 1).
+		[ -e "$dev/device" ] || continue
+		[ -d "$dev/wireless" ] && continue
+		[ "$(cat "$dev/type" 2>/dev/null)" = 1 ] || continue
+		ip link set "$ifname" up || continue
+		udhcpc -f -i "$ifname" -t 4 -T 2 -A 5 -x "hostname:$host" \
+			-s /usr/libexec/kreato-live/udhcpc.script &
+		pids="$pids $!"
+	done
+}
+
+# A NIC whose driver is still probing (USB adapters) can appear a little after
+# boot; give it ten seconds before concluding there is nothing to configure.
+n=0
+while :; do
+	scan
+	[ -n "$pids" ] && break
+	n=$((n + 1))
+	[ "$n" -ge 10 ] && exit 0
+	sleep 1
+done
+
+wait
+# udhcpc exits when its interface disappears. Report it so `on-failure`
+# restarts the unit and the next scan picks up whatever is there now.
+exit 1

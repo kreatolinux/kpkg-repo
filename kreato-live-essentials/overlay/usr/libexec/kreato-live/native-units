@@ -9,7 +9,7 @@ if [ -e /etc/jumpstart/cores/enabled/systemd ]; then
 fi
 
 case ${1:-} in
-accounts | machine-id)
+accounts | machine-id | network)
 	exec "/usr/libexec/kreato-live/$1"
 	;;
 sshd)
@@ -19,7 +19,7 @@ sshd)
 	exec /usr/sbin/sshd -D
 	;;
 *)
-	echo "usage: kreato-live/native-units accounts|machine-id|sshd" >&2
+	echo "usage: kreato-live/native-units accounts|machine-id|network|sshd" >&2
 	exit 2
 	;;
 esac

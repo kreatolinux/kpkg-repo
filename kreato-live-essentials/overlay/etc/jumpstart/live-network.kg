@@ -1,0 +1,8 @@
+name: "live-network"
+description: "DHCP on every wired interface of the live medium."
+type: "simple"
+restart: "on-failure"
+
+service {
+  exec "/usr/libexec/kreato-live/native-units network"
+}

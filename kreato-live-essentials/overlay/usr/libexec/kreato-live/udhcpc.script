@@ -1,0 +1,64 @@
+#!/bin/sh
+# udhcpc event script for the live medium (udhcpc -s). udhcpc passes the event
+# in $1 and the lease in the environment: interface, ip, mask (prefix length),
+# broadcast, router, dns, domain, search.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+state=/run/kreato-live
+resolv_dir=$state/resolv
+
+# One file per interface, merged into /etc/resolv.conf, so losing the lease on
+# one interface does not drop another's servers. The last servers stay in
+# place when no lease has any. Clients of several NICs run this concurrently,
+# so the merge is serialized.
+update_resolv() {
+	until mkdir "$state/resolv.lock" 2>/dev/null; do usleep 100000; done
+	tmp=/etc/.resolv.conf.kreato-live.$$
+	{
+		echo "# Written by the live medium's DHCP client (live-network)."
+		cat "$resolv_dir"/* 2>/dev/null
+	} > "$tmp"
+	case $(cat "$tmp") in
+	*nameserver*) mv -f "$tmp" /etc/resolv.conf ;;
+	*) rm -f "$tmp" ;;
+	esac
+	rmdir "$state/resolv.lock"
+}
+
+mkdir -p "$resolv_dir"
+# A metric per interface lets every lease install its own default route.
+metric=$((100 + $(cat "/sys/class/net/$interface/ifindex" 2>/dev/null || echo 0)))
+
+case $1 in
+deconfig)
+	ip -4 addr flush dev "$interface"
+	ip link set "$interface" up
+	rm -f "$resolv_dir/$interface"
+	update_resolv
+	;;
+bound | renew)
+	case $(ip -4 addr show dev "$interface") in
+	*"inet $ip/${mask:-24} "*) ;;
+	*)
+		ip -4 addr flush dev "$interface"
+		ip addr add "$ip/${mask:-24}" broadcast "${broadcast:-+}" dev "$interface"
+		;;
+	esac
+	if [ -z "${router:-}" ]; then
+		while ip route del default dev "$interface" 2>/dev/null; do :; done
+	fi
+	# replace, not delete + add: a renew must not leave a window without a route.
+	for r in ${router:-}; do
+		ip route replace default via "$r" dev "$interface" metric "$metric" ||
+			ip route replace default via "$r" dev "$interface" metric "$metric" onlink ||
+			continue
+		break
+	done
+	s=${search:-${domain:-}}
+	{
+		[ -z "$s" ] || echo "search $s"
+		for ns in ${dns:-}; do echo "nameserver $ns"; done
+	} > "$resolv_dir/$interface"
+	update_resolv
+	;;
+esac
+exit 0
