@@ -11,7 +11,9 @@ build_depends:
   - "cmake"
 
 build {
- macro build -DCMAKE_INSTALL_PREFIX=/usr/lib/libressl -DOPENSSLDIR=/etc/libressl
+ # LibreSSL lives in its own prefix next to OpenSSL, so its programs and
+ # libraries need a runpath to find libcrypto/libssl/libtls there.
+ macro build -DCMAKE_INSTALL_PREFIX=/usr/lib/libressl -DOPENSSLDIR=/etc/libressl -DCMAKE_INSTALL_RPATH=/usr/lib/libressl/lib
 }
 
 package {
