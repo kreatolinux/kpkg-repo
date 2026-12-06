@@ -9,6 +9,7 @@ sha256sum:
 depends:
  - "pcre"
  - "wlroots"
+ - "scenefx"
  - "cairo"
  - "git"
  - "libevdev"
