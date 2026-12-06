@@ -13,7 +13,9 @@ build_depends:
  - "gmake"
 
 build {
- macro build --disable-static
+ # 1.3.5 ships meson.build next to configure, so pin autotools explicitly:
+ # kpkg would otherwise pick meson and pass it this autotools option.
+ macro build --configure --disable-static
 }
 
 package {
