@@ -1,11 +1,11 @@
 name: "libksba"
-version: "1.8.1"
+version: "1.9.1"
 release: "1"
 description: "An easy API to create and parse X.509 and CMS related objects"
 sources:
  - "https://gnupg.org/ftp/gcrypt/libksba/libksba-${version}.tar.bz2"
 sha256sum:
- - "c2f84393011827219ae117131dba8e7684c2bed0961eed11b0642c2acba440b5"
+ - "9afdd398b4a076735e1e7fd29c7f6e7670b6c382aee2d3a55aa937b283f43e5b"
 depends:
  - "libgpg-error"
 build_depends:

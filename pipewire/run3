@@ -1,11 +1,11 @@
 name: "pipewire"
-version: "1.6.9"
+version: "1.6.12"
 release: "3"
 description: "Sound server"
 sources:
   - "https://github.com/PipeWire/pipewire/archive/$version/pipewire-$version.tar.gz"
 sha256sum:
-  - "dbc3624cf71215c26a22fc98f6f71f7b8599f5f6b415eab4a5c90ca96c170c7c"
+  - "73dd5d5c7e67993d33de0930df5189bd5cb8883d8e3c81ab7866b1370f029eb3"
 depends:
   - "glib"
   - "dbus"

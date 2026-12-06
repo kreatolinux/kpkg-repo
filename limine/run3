@@ -1,11 +1,11 @@
 name: "limine"
-version: "12.9.3"
+version: "12.11.3"
 release: "4"
 description: "Modern, advanced, portable, multiprotocol bootloader."
 sources:
  - "https://github.com/limine-bootloader/limine/releases/download/v${version}/limine-${version}.tar.xz"
 sha256sum:
- - "95f456a204ce4855a9b5bd72e2cc170080f217edf5e7edf8ded9bb9f3dd4e995"
+ - "5e910a82d49cd5006d7ef4cefdeed4851d1bfb0d47429a637910399b12d852f3"
 depends:
  - "efibootmgr"
  - "nasm"

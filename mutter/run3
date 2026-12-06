@@ -1,13 +1,13 @@
 name: "mutter"
-version: "51.1"
-release: "7"
+version: "51.2"
+release: "1"
 description: "Wayland compositor for GNOME"
 extract: false
 sources:
   - "https://download.gnome.org/sources/mutter/${version.split('.')[0]}/mutter-${version}.tar.xz"
   - "disable-man.patch"
 sha256sum:
-  - "0d311d87901dbcb94518fb89304febe30852ce5d8a4befa9f87e85c68eceefde"
+  - "6dbdcb65e7ee8b7821ca97875347d804ba9207720169eba307a321f025181b3d"
   - "eadc37ef96af8e4e1235eae380a06cb9e75729f275158a0c42e3d143dd1158f8"
 depends:
   - "libtool"

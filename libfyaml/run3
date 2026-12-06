@@ -1,11 +1,11 @@
 name: "libfyaml"
-version: "0.9.6"
+version: "1.0.0-rc2"
 release: "1"
 description: "Fully feature complete YAML parser and emitter"
 sources:
  - "https://github.com/pantoniou/libfyaml/releases/download/v${version}/libfyaml-${version}.tar.gz"
 sha256sum:
- - "a59cc3331e2eb903ec36933ad52a45888041cac31e44f553a00511131242c483"
+ - "8a88775eef05eaeea865f80b4a2fd5703bfa87ae46a3cc4654fe7095c5a1f6b3"
 depends:
  - "libyaml"
 build_depends:

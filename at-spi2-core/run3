@@ -1,5 +1,5 @@
 name: "at-spi2-core"
-version: "2.62.1"
+version: "2.62.2"
 release: "1"
 description: "Base DBus XML interfaces for accessibility, the accessibility registry daemon, and atspi library"
 replaces:
@@ -7,7 +7,7 @@ replaces:
 sources:
  - "https://download.gnome.org/sources/at-spi2-core/${version.split('.')[0:2].join('.')}/at-spi2-core-${version}.tar.xz"
 sha256sum:
- - "cca6b6a86e4389d89b370288761ce2385ddeceb10c4412da78689bc30c88af2d"
+ - "7ce81820ddf873b8d930177e0790f730f60d22d8e0acee9ba8f75d8202598de3"
 depends:
  - "libx11"
  - "libxtst"

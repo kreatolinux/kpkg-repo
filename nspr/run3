@@ -1,11 +1,11 @@
 name: "nspr"
-version: "4.40"
+version: "4.41"
 release: "1"
 description: "nspr"
 sources:
   - "https://archive.mozilla.org/pub/nspr/releases/v$version/src/nspr-$version.tar.gz"
 sha256sum:
-  - "c0c1884c627f3db7a783f7c7314c695226b2043696791d15519e7e0578c19bdc"
+  - "c562b8ddfe93704b7dc077be013f01448fdc6c124b1821c0f10471a71cb2e9e6"
 build_depends:
   - "gmake"
 

@@ -1,5 +1,5 @@
 name: "linux-pam"
-version: "1.7.1"
+version: "1.7.4"
 release: "11"
 description: "Pluggable Authentication Modules for Linux"
 sources:
@@ -11,7 +11,7 @@ sources:
   - "pam.d/system-session"
   - "pam.d/login"
 sha256sum:
-  - "21dbcec6e01dd578f14789eac9024a18941e6f2702a05cf91b28c232eeb26ab0"
+  - "c343f85891c6fbdd039599612a63144a4c6ebc1b74cad7cfd1e49315d67c0ab2"
   - "b75c8f08585e25ad5fbc1d78ef6256dcea052e0ce630ddb32e694a63fa979380"
   - "a8295e4780b323cac83ca08c65c8cd47ca26e516d64ed857fd3f4ac1f1a8ccc4"
   - "da912d0b5fe0ee9d70403ca88402974f2c24b6dfeb2c8adc037c72297a859590"
