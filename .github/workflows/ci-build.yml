@@ -36,6 +36,11 @@ on:
         required: false
         type: boolean
         default: false
+      pr_roots:
+        description: 'PR validation: space-separated packages the PR changed; only their jobs are force-built'
+        required: false
+        type: string
+        default: ''
       bin_cache:
         required: false
         type: boolean
@@ -87,6 +92,9 @@ jobs:
       matrix: ${{ fromJson(inputs.matrix) }}
     permissions:
       contents: read
+      # Needed to list this run's artifacts: PR jobs gate on and download the
+      # packages earlier dependency levels uploaded. Read-only on purpose.
+      actions: read
     steps:
 
       - name: Remove useless directories
@@ -267,44 +275,74 @@ jobs:
         run: |
           set -euo pipefail
           blocked=false
-          if [ "${{ inputs.pr_validation }}" = true ] || [ "${{ github.event_name }}" = pull_request ]; then
-            echo "blocked=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           absent=""
           unverified=""
           # Component IDs are hex strings; split their comma-separated list
           # without Bash arrays or here-strings (container run steps use sh).
-          for dependency in $(printf '%s' "${{ matrix.dependencies }}" | tr ',' ' '); do
-            marker="s3://$KPKG_BUCKET/ci-status/${{ github.run_id }}/${{ github.run_attempt }}/${{ matrix.arch }}/$dependency"
-            is_missing=true
-            attempt=1
-            while [ "$attempt" -le 3 ]; do
-              if head_err=$(s5cmd head "$marker" 2>&1); then
-                is_missing=false
-                break
-              fi
-              # Reachability was already proven by the object storage probe, so
-              # an absent marker means the dependency really did not publish.
-              # s5cmd words that as `ERROR "head s3://...": given object s3://...
-              # not found`; "no object found" only comes from list operations,
-              # so it must not be matched here. Anything else may be transient
-              # and is retried, because a masked infrastructure failure would
-              # otherwise look exactly like a dependency failure.
-              case "$head_err" in
-                *"not found"*|*NoSuchKey*|*NotFound*) break ;;
+          if [ "${{ inputs.pr_validation }}" = true ] || [ "${{ github.event_name }}" = pull_request ]; then
+            # PR jobs never publish to object storage, so the dependency result
+            # travels as a run artifact instead: each component uploads an
+            # artifact named pr-ok-<arch>-<component_id> only after it uploaded
+            # the packages built here. Ask the REST API which of those exist.
+            marker_hint="run artifact query"
+            for dependency in $(printf '%s' "${{ matrix.dependencies }}" | tr ',' ' '); do
+              artifact="pr-ok-${{ matrix.arch }}-$dependency"
+              query="${{ github.api_url }}/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=$artifact&per_page=1"
+              answer=""
+              attempt=1
+              while [ "$attempt" -le 3 ]; do
+                if answer=$(curl -fsS -H "Authorization: Bearer ${{ github.token }}" \
+                     -H "Accept: application/vnd.github+json" "$query" 2>/tmp/pr-gate.err); then
+                  break
+                fi
+                # Keep the reason: a 403 or a rate limit must not look like a
+                # missing dependency in the log.
+                echo "artifact query for $artifact failed (attempt $attempt): $(cat /tmp/pr-gate.err)" >&2
+                answer=""
+                attempt=$((attempt + 1))
+                [ "$attempt" -le 3 ] && sleep 3
+              done
+              # jq is not installed in the builder container, and total_count is
+              # a single top-level integer, so grep is enough to read it.
+              count=$(printf '%s' "$answer" | grep -o '"total_count": *[0-9]*' | grep -o '[0-9]*$' || true)
+              case "$count" in
+                ''|*[!0-9]*) blocked=true; unverified="$unverified $dependency" ;;
+                0) blocked=true; absent="$absent $dependency" ;;
               esac
-              attempt=$((attempt + 1))
-              [ "$attempt" -le 3 ] && sleep 3
             done
-            if [ "$is_missing" = true ]; then
-              blocked=true
-              case "$head_err" in
-                *"not found"*|*NoSuchKey*|*NotFound*) absent="$absent $dependency" ;;
-                *) unverified="$unverified $dependency" ;;
-              esac
-            fi
-          done
+          else
+            marker_hint="object storage"
+            for dependency in $(printf '%s' "${{ matrix.dependencies }}" | tr ',' ' '); do
+              marker="s3://$KPKG_BUCKET/ci-status/${{ github.run_id }}/${{ github.run_attempt }}/${{ matrix.arch }}/$dependency"
+              is_missing=true
+              attempt=1
+              while [ "$attempt" -le 3 ]; do
+                if head_err=$(s5cmd head "$marker" 2>&1); then
+                  is_missing=false
+                  break
+                fi
+                # Reachability was already proven by the object storage probe, so
+                # an absent marker means the dependency really did not publish.
+                # s5cmd words that as `ERROR "head s3://...": given object s3://...
+                # not found`; "no object found" only comes from list operations,
+                # so it must not be matched here. Anything else may be transient
+                # and is retried, because a masked infrastructure failure would
+                # otherwise look exactly like a dependency failure.
+                case "$head_err" in
+                  *"not found"*|*NoSuchKey*|*NotFound*) break ;;
+                esac
+                attempt=$((attempt + 1))
+                [ "$attempt" -le 3 ] && sleep 3
+              done
+              if [ "$is_missing" = true ]; then
+                blocked=true
+                case "$head_err" in
+                  *"not found"*|*NoSuchKey*|*NotFound*) absent="$absent $dependency" ;;
+                  *) unverified="$unverified $dependency" ;;
+                esac
+              fi
+            done
+          fi
           echo "blocked=$blocked" >> "$GITHUB_OUTPUT"
           if [ -n "$absent" ]; then
             echo "⏭️ ${{ matrix.packages }} blocked by failed dependency component(s):$absent" >> "$GITHUB_STEP_SUMMARY"
@@ -312,9 +350,61 @@ jobs:
           if [ -n "$unverified" ]; then
             # Never report an unreadable marker as a failed dependency: that
             # misreports an infrastructure problem as a broken package.
-            echo "⚠️ ${{ matrix.packages }} blocked: marker(s) could not be read for:$unverified (object storage error, not necessarily a failed dependency)" >> "$GITHUB_STEP_SUMMARY"
+            echo "⚠️ ${{ matrix.packages }} blocked: marker(s) could not be read for:$unverified ($marker_hint error, not necessarily a failed dependency)" >> "$GITHUB_STEP_SUMMARY"
             echo "unverified markers:$unverified" >&2
           fi
+
+      - name: Download packages built by earlier levels
+        id: pr-download
+        if: ${{ (inputs.pr_validation || github.event_name == 'pull_request') && steps.dependency-gate.outputs.blocked != 'true' }}
+        uses: actions/download-artifact@v8
+        # Level 1 has nothing to download; continue-on-error covers that empty
+        # match, and the next step fails the job when a component that does
+        # have dependencies could not get their packages. Archives inside these artifacts keep their path relative to
+        # /var/cache/kpkg/archives (system/<target>/<name>-<version>.kpkg), so
+        # they land in kpkg's archive cache where `kpkg install` and
+        # `kpkg build --binCache` pick them up instead of the mirror.
+        continue-on-error: true
+        with:
+          pattern: pr-pkgs-${{ matrix.arch }}-*
+          # One directory per artifact: with merge-multiple the artifacts are
+          # extracted concurrently into one tree, and two of them carrying the
+          # same archive corrupt it (seen as "Damaged tar archive").
+          path: /tmp/pr-artifacts
+
+      - name: Merge earlier levels' packages into the archive cache
+        if: ${{ steps.pr-download.outcome == 'success' }}
+        run: |
+          set -eu
+          mkdir -p /var/cache/kpkg/archives
+          merged=0
+          if [ -d /tmp/pr-artifacts ]; then
+            for dir in /tmp/pr-artifacts/*/; do
+              [ -d "$dir" ] || continue
+              ( cd "$dir" && find . -type f -name '*.kpkg' ) | while IFS= read -r f; do
+                dest="/var/cache/kpkg/archives/$f"
+                # The same archive can come from several artifacts; keep the
+                # first one that is a readable archive.
+                [ -e "$dest" ] && continue
+                if ! gzip -t "$dir/$f" 2>/dev/null; then
+                  echo "skipping unreadable archive $f from $(basename "$dir")" >&2
+                  continue
+                fi
+                mkdir -p "$(dirname "$dest")"
+                cp "$dir/$f" "$dest"
+              done
+            done
+            merged=$(find /var/cache/kpkg/archives/system -type f -name '*.kpkg' 2>/dev/null | wc -l | tr -d ' ')
+            rm -rf /tmp/pr-artifacts
+          fi
+          echo "archive cache holds $merged package archive(s) from earlier levels"
+
+      - name: Check the download of earlier levels' packages
+        if: ${{ steps.pr-download.outcome == 'failure' && matrix.dependencies != '' }}
+        run: |
+          echo "❌ ${{ matrix.packages }}: could not download the packages of earlier levels" >> "$GITHUB_STEP_SUMMARY"
+          echo "download of pr-pkgs-${{ matrix.arch }}-* failed while this component has dependencies" >&2
+          exit 1
 
       - name: Verify telemetry label policy
         if: steps.dependency-gate.outputs.blocked != 'true'
@@ -366,8 +456,19 @@ jobs:
         id: useless-check
         env:
           FORCE_BUILD: ${{ inputs.force_build }}
+          PR_ROOTS: ${{ inputs.pr_roots }}
         run: |
           set -euo pipefail
+          if [ "${{ inputs.pr_validation }}" = true ] || [ "${{ github.event_name }}" = pull_request ]; then
+            # A PR must really build what it changed, even when a recipe
+            # changed without a version bump and the old archive is published.
+            # Unchanged closure members stay subject to the usefulness probe.
+            for package in ${{ matrix.packages }}; do
+              case " $PR_ROOTS " in
+                *" $package "*) FORCE_BUILD=true ;;
+              esac
+            done
+          fi
           LOCALE=en_US
           mkdir -p /usr/lib/locale
           localedef -i $LOCALE -c -f UTF-8 $LOCALE || true
@@ -391,10 +492,24 @@ jobs:
           "${KPKG_BIN}" repl -a "set config.Telemetry.authType none"
           "${KPKG_BIN}" repl -a "set config.Telemetry.failurePolicy continue"
           "${KPKG_BIN}" repl -a "set config.Telemetry.buildId $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-${{ matrix.packages }}"
-          "${KPKG_BIN}" clean --binaries=true --environment=true
+          if [ "${{ inputs.pr_validation }}" = true ] || [ "${{ github.event_name }}" = pull_request ]; then
+            # In PR mode the archive cache holds the packages of earlier levels
+            # (downloaded run artifacts); clearing it would drop them.
+            "${KPKG_BIN}" clean --environment=true
+          else
+            "${KPKG_BIN}" clean --binaries=true --environment=true
+          fi
 
           install_published_dependency() {
             dep=$1
+            if [ "${{ inputs.pr_validation }}" = true ] || [ "${{ github.event_name }}" = pull_request ]; then
+              # Nothing is published while a PR job runs, so the retry loop can
+              # only wait for a mirror copy that will never appear. Direct
+              # dependencies of earlier levels come from the downloaded run
+              # artifacts instead.
+              "${KPKG_BIN}" install "$dep" -y --target="$TARGET" || true
+              return 0
+            fi
             wait_count=0
             while :; do
               install_log=$(mktemp)
@@ -504,7 +619,13 @@ jobs:
           "${KPKG_BIN}" repl -a "set config.Telemetry.authType none"
           "${KPKG_BIN}" repl -a "set config.Telemetry.failurePolicy continue"
           "${KPKG_BIN}" repl -a "set config.Telemetry.buildId $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-${{ matrix.packages }}"
-          "${KPKG_BIN}" clean --binaries=true --environment=true
+          if [ "${{ inputs.pr_validation }}" = true ] || [ "${{ github.event_name }}" = pull_request ]; then
+            # In PR mode the archive cache holds the packages of earlier levels
+            # (downloaded run artifacts); clearing it would drop them.
+            "${KPKG_BIN}" clean --environment=true
+          else
+            "${KPKG_BIN}" clean --binaries=true --environment=true
+          fi
 
           if [ "${{ inputs.llvm }}" = "true" ]; then
             "${KPKG_BIN}" install llvm -y --target="$TARGET"
@@ -577,20 +698,31 @@ jobs:
             # instead of using native-profile or unavailable target binaries.
             TARGET_ARGS="--target=$TARGET --bootstrapRootfs"
             FORCE_INSTALL_ALL="--forceInstallAll"
-          elif [ "${{ inputs.force_build }}" = true ] && \
-              { [ "${{ inputs.pr_validation }}" = true ] || [ "${{ github.event_name }}" = pull_request ]; }; then
-            # PR jobs cannot share unpublished dependency archives. Rebuild the
-            # local closure instead of fetching it from the binary repository.
-            FORCE_INSTALL_ALL="--forceInstallAll"
           fi
-          # bin_cache is opt-in and disabled by default. It is ignored when
-          # the workflow deliberately wants a from-source closure: PR
-          # validation and force_build jobs cannot rely on unpublished
-          # dependency archives, and a non-default target may have no
-          # archives on the mirror yet.
+          # PR jobs no longer rebuild their closure (--forceInstallAll): earlier
+          # levels hand their archives over as run artifacts.
+          # bin_cache is opt-in and disabled by default. It is dropped when the
+          # workflow deliberately wants a from-source closure: a force_build job
+          # uses --forceInstallAll, and a non-default target may have no
+          # archives on the mirror yet. PR validation enables it unconditionally
+          # because the archives of earlier dependency levels arrive as run
+          # artifacts in the archive cache; --binCache lets kpkg satisfy
+          # dependencies from there even with --useCacheIfAvailable=false, while
+          # the requested packages are still rebuilt.
           BIN_CACHE_ARGS=""
-          if [ "${{ inputs.bin_cache }}" = true ] && [ -z "$TARGET_ARGS" ] && [ -z "$FORCE_INSTALL_ALL" ]; then
+          if { [ "${{ inputs.bin_cache }}" = true ] || \
+               [ "${{ inputs.pr_validation }}" = true ] || \
+               [ "${{ github.event_name }}" = pull_request ]; } && \
+             [ -z "$TARGET_ARGS" ] && [ -z "$FORCE_INSTALL_ALL" ]; then
             BIN_CACHE_ARGS="--binCache"
+          fi
+          if [ "${{ inputs.pr_validation }}" = true ] || [ "${{ github.event_name }}" = pull_request ]; then
+            # Stamp the start of the build so the collect step can tell the
+            # archives produced here (including SONAME consumers kpkg rebuilt in
+            # this job) apart from the ones this job merely downloaded. The
+            # second of slack keeps a same-second download from looking newer.
+            sleep 1
+            touch /tmp/pr-build-start
           fi
           if "${KPKG_BIN}" build $COMPONENT --yes --ignorePostInstall \
                --useCacheIfAvailable=false $TARGET_ARGS $FORCE_INSTALL_ALL $BIN_CACHE_ARGS 2>&1 | tee "/tmp/build-logs/$LOG_NAME.log"; then
@@ -603,6 +735,88 @@ jobs:
             tail -200 "/tmp/build-logs/$LOG_NAME.log" > "/tmp/failures/$LOG_NAME.log"
             exit 1
           fi
+
+      - name: Collect PR packages
+        if: ${{ success() && (inputs.pr_validation || github.event_name == 'pull_request') && steps.dependency-gate.outputs.blocked != 'true' }}
+        run: |
+          set -eu
+          rm -rf /tmp/pr-pkgs
+          mkdir -p /tmp/pr-pkgs
+          # Only archives written after the build started belong to this job.
+          # A useless job never builds, so it has no stamp and contributes an
+          # empty artifact, which is correct: its packages are on the mirror.
+          # bootstrap/ is a host toolchain cache, not a package, so only system/
+          # is collected.
+          MIRRORS=$(sed -n 's/^[[:space:]]*binRepos[[:space:]]*=[[:space:]]*//p' /etc/kpkg/kpkg.conf 2>/dev/null | tr -d '"' | tail -1)
+          MIRRORS=${MIRRORS:-mirror.krea.to}
+          if [ -f /tmp/pr-build-start ] && [ -d /var/cache/kpkg/archives/system ]; then
+            ( cd /var/cache/kpkg/archives && find ./system -type f -name '*.kpkg' -newer /tmp/pr-build-start |
+              while IFS= read -r f; do
+                # Dependencies kpkg fetched from the mirror during the build are
+                # newer than the stamp too. Re-uploading them would only put the
+                # same archive into many artifacts, so skip an archive whose
+                # mirror copy has the same size: a rebuilt archive (for example
+                # a SONAME consumer) differs from the mirror's.
+                target=$(basename "$(dirname "$f")")
+                size=$(wc -c < "$f" | tr -d ' ')
+                remote=""
+                for mirror in $MIRRORS; do
+                  remote=$(curl -sfIL --max-time 20 "https://$mirror/archives/system/$target/$(basename "$f")" 2>/dev/null |
+                    tr -d '\r' | awk 'tolower($1) == "content-length:" { n = $2 } END { print n }') || remote=""
+                  [ -n "$remote" ] && break
+                done
+                if [ -n "$remote" ] && [ "$remote" = "$size" ]; then
+                  continue
+                fi
+                mkdir -p "/tmp/pr-pkgs/$(dirname "$f")"
+                cp "$f" "/tmp/pr-pkgs/$f"
+              done )
+          fi
+          count=$(find /tmp/pr-pkgs -type f -name '*.kpkg' | wc -l | tr -d ' ')
+          {
+            echo "📦 ${{ matrix.packages }}: collected $count package archive(s) for dependent levels"
+            if [ "$count" -gt 0 ]; then
+              find /tmp/pr-pkgs -type f -name '*.kpkg' | sort | sed -e 's|^/tmp/pr-pkgs/||' -e 's|^\./||' | head -50
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload PR packages
+        if: ${{ success() && (inputs.pr_validation || github.event_name == 'pull_request') && steps.dependency-gate.outputs.blocked != 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: pr-pkgs-${{ matrix.arch }}-${{ matrix.component_id }}
+          path: /tmp/pr-pkgs
+          if-no-files-found: ignore
+          retention-days: 3
+          # Archives are already compressed; recompressing them wastes minutes
+          # of the 350-minute job budget.
+          compression-level: 0
+          overwrite: true
+
+      - name: Publish PR dependency marker
+        if: ${{ success() && (inputs.pr_validation || github.event_name == 'pull_request') && steps.dependency-gate.outputs.blocked != 'true' }}
+        run: |
+          set -eu
+          mkdir -p /tmp/pr-ok
+          printf 'pr-ok component=%s arch=%s packages=%s\n' \
+            "${{ matrix.component_id }}" "${{ matrix.arch }}" "${{ matrix.packages }}" \
+            > "/tmp/pr-ok/${{ matrix.component_id }}"
+          cat "/tmp/pr-ok/${{ matrix.component_id }}"
+
+      - name: Upload PR dependency marker
+        if: ${{ success() && (inputs.pr_validation || github.event_name == 'pull_request') && steps.dependency-gate.outputs.blocked != 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          # This must stay after the package upload: a dependent level treats
+          # the marker as proof that the packages are downloadable, and a
+          # useless job publishes it too because its dependents rely on the
+          # mirror copy. GitHub keeps steps in order, so the upload above has
+          # already completed when this one starts.
+          name: pr-ok-${{ matrix.arch }}-${{ matrix.component_id }}
+          path: /tmp/pr-ok/${{ matrix.component_id }}
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
 
       - name: Fail components blocked by a failed dependency
         if: steps.dependency-gate.outputs.blocked == 'true'
