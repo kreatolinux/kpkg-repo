@@ -262,7 +262,15 @@ jobs:
           chmod +x "$KPKG_BIN"
           rm -rf /etc/kpkg/repos/main
           mkdir -p /etc/kpkg/repos
-          ln -s "$GITHUB_WORKSPACE" /etc/kpkg/repos/main
+          # The topology reads the recipes. A dispatched PR validation checks
+          # out the ref it was dispatched on, not the PR, so read the PR head
+          # instead (pull_request events already check out the PR branch).
+          RECIPES="$GITHUB_WORKSPACE"
+          if [ "$PR_VALIDATION" = true ] && [ -n "${HEAD_SHA:-}" ]; then
+            git -C "$GITHUB_WORKSPACE" worktree add --detach /tmp/pr-head "$HEAD_SHA"
+            RECIPES=/tmp/pr-head
+          fi
+          ln -s "$RECIPES" /etc/kpkg/repos/main
 
           if [ "$SHOULD_BUILD" = true ] && [ -n "$PACKAGES" ]; then
             # Every mode builds the real topology. PR validation used to flatten
