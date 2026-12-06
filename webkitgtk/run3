@@ -1,11 +1,11 @@
 name: "webkitgtk"
-version: "2.54.1"
+version: "2.54.3"
 release: "2"
 description: "webkit"
 sources:
   - "https://webkitgtk.org/releases/webkitgtk-$version.tar.xz"
 sha256sum:
-  - "ea0bbb02dbdbc596874a4e7ad35b66645b3e0a232bd0e4081de5ed92eb0a397d"
+  - "2779c1b46f88762e8400650271ba14452dc4e30b37059981552d8b562b7d0862"
 depends:
   - "libtool"
   - "libxt"
@@ -54,6 +54,14 @@ func build_webkitgtk3 {
   # Got flags from BLFS
   exec "cmake -B build -DCMAKE_BUILD_TYPE=Release   -DCMAKE_INSTALL_PREFIX=/usr  -DCMAKE_SKIP_RPATH=ON        -DPORT=GTK                   -DLIB_INSTALL_DIR=/usr/lib   -DUSE_LIBHYPHEN=OFF          -DENABLE_GAMEPAD=OFF         -DENABLE_MINIBROWSER=OFF      -DENABLE_SPELLCHECK=OFF      -DENABLE_SPEECH_SYNTHESIS=OFF      -DUSE_LIBBACKTRACE=OFF      -DUSE_SYSTEM_SYSPROF_CAPTURE=NO      -DENABLE_DOCUMENTATION=OFF   -DUSE_GSTREAMER_TRANSCODER=NO  -DUSE_AVIF=OFF               -DUSE_WOFF2=OFF              -DUSE_GTK4=OFF               -DUSE_JPEGXL=OFF             -DUSE_WPE_RENDERER=ON        -DENABLE_JOURNALD_LOG=OFF    -DENABLE_BUBBLEWRAP_SANDBOX=ON  -Wno-dev -G Ninja"
   exec "ninja -C build -j2"
+}
+
+# webkitgtk3 and webkitgtk4 are symlinks to this directory and use their
+# build_<name> functions; the directory name itself (what CI builds when this
+# recipe changes) gets the GTK 4 port, like grub, linux and glibc default to
+# their main variant.
+build {
+  build_webkitgtk4
 }
 
 package {

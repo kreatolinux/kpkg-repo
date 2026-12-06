@@ -1,11 +1,11 @@
 name: "python-attr"
-version: "22.2.0"
+version: "26.1.0"
 release: "2"
 description: "attr"
 sources:
  - "https://files.pythonhosted.org/packages/source/a/attrs/attrs-${version}.tar.gz"
 sha256sum:
- - "c9227bfc2f01993c03f68db37d1d15c9690188323c067c641f1a35ca58185f99"
+ - "d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32"
 depends:
  - "python"
 build_depends:

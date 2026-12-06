@@ -1,0 +1,28 @@
+name: "scenefx"
+version: "0.5"
+release: "1"
+description: "wlroots scene API replacement with eye-candy effects (used by swayfx)"
+sources:
+ - "https://github.com/wlrfx/scenefx/archive/refs/tags/${version}.tar.gz"
+sha256sum:
+ - "0fa8ecca0e310f813efd052624c5ed7d9153d6a0fdead5cc957d34c07f9a86c6"
+depends:
+ - "wlroots"
+ - "wayland"
+ - "libdrm"
+ - "libxkbcommon"
+ - "pixman"
+ - "mesa"
+ - "lcms2"
+build_depends:
+ - "meson"
+ - "samurai"
+ - "wayland-protocols"
+
+build {
+ macro build -Dexamples=false
+}
+
+package {
+ macro package
+}

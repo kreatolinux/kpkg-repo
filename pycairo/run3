@@ -1,11 +1,11 @@
 name: "pycairo"
-version: "1.29.1"
-release: "1"
+version: "1.29.2"
+release: "1-3.14.8"
 description: "Python bindings for Cairo, a 2D graphics library"
 sources:
  - "https://github.com/pygobject/pycairo/releases/download/v${version}/pycairo-${version}.tar.gz"
 sha256sum:
- - "4fbd26b4af24c9787d84cf5448e34eb8dca064b732479aaecd03109520eebd5f"
+ - "3e69fff74fe64f5ba2dfa31f67c6bdf26413342574047437d2ac520d35e9a489"
 depends:
  - "python"
  - "cairo"

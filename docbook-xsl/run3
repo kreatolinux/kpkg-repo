@@ -25,10 +25,10 @@ package {
 }
 
 postinstall {
-  if ${exec("test -d /etc/xml")}.exit() != 0 {
+  if ${exec("test -d /etc/xml").exit()} != 0 {
     exec "install -v -m755 -d /etc/xml"
   }
-  if ${exec("test -f /etc/xml/catalog")}.exit() != 0 {
+  if ${exec("test -f /etc/xml/catalog").exit()} != 0 {
     exec "xmlcatalog --noout --create /etc/xml/catalog"
   }
 
