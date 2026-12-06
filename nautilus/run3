@@ -1,12 +1,12 @@
 name: "nautilus"
-version: "51.1"
+version: "51.2"
 release: "1"
 description: "File manager of GNOME"
 sources:
  - "https://download.gnome.org/sources/nautilus/${version.split('.')[0]}/nautilus-${version}.tar.xz"
  - "nautilus-optional-localsearch.patch"
 sha256sum:
- - "a703bc152d18d161d9dab957e2390a36e6246bb5c24de7b15c9624fcfa2f2816"
+ - "11e3784441cd59a4696b47ed458dddaacf5b1b616f71686d6738fdbaa4809db1"
  - "1c5659936c3ddf6c60fb3d8ac40f78754725b501a2959ecba9d7d911f7f2bbb7"
 depends:
  - "libtool"

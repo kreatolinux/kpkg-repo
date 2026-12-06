@@ -1,11 +1,11 @@
 name: "vulkan-headers"
-version: "1.4.368"
+version: "1.4.370"
 release: "1"
 description: "Vulkan headers"
 sources:
  - "https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v${version}.tar.gz"
 sha256sum:
- - "5c5c6f64fcce28a24cc934143a048707af036a858e4ed11d7f71fe016006ecda"
+ - "7d26bdd22ada1173c8c537d6bea68e31a2bad9a019419d4572f24a1614d98e87"
 depends:
  - "cmake"
  - "ninja"

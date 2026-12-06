@@ -1,11 +1,11 @@
 name: "samba"
-version: "4.25.0"
+version: "4.25.2"
 release: "3"
 description: "samba"
 sources:
   - "https://download.samba.org/pub/samba/stable/samba-$version.tar.gz"
 sha256sum:
-  - "2e2cb7296833b35b8f7a7fb76045e0c57adc0c2cd03264b37df5d58e40f28437"
+  - "d9b01dace5cadbc39f103eec4def471edce9af6c84f5ade95ecf47ddf0509f26"
 depends:
   - "libtool"
   - "gnutls"

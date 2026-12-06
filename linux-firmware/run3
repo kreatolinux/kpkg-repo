@@ -1,11 +1,11 @@
 name: "linux-firmware"
-version: "20260916"
+version: "20261124"
 release: "1"
 description: "Linux firmware files"
 sources:
  - "https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-${version}.tar.xz"
 b2sum:
- - "28dcab37ea42571e73787c4868e524ec0186070ed69ac29cf07e1e0d935335c037358364a151faf792e7f07112efb01a773284b471007f94dfa872750bd68627"
+ - "21a70189ee508b10ee3eeb211d1bed5a80be1e86709be915a0efc37be0ac01e783acffe40ad84ba8e3a5b53f2d177cccefff6caed0903d06db8b71369a1ff98d"
 depends:
  - "rdfind"
 build_depends:

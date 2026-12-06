@@ -1,11 +1,11 @@
 name: "libxkbcommon"
-version: "1.13.2"
+version: "1.14.0-beta2"
 release: "1"
 description: "Keyboard compiler and support library"
 sources:
   - "https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-$version.tar.gz"
 sha256sum:
-  - "acc4d5f7c3cbba5f9f8d08d8bdbeede84ecede46792f47929aa9321873385528"
+  - "840149746e597166c58f3537ea4b4954ce6d50dcd50c158ddba16746fd6bdcd6"
 depends:
   - "wayland"
   - "wayland-protocols"

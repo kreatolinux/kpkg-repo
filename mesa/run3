@@ -1,11 +1,11 @@
 name: "mesa"
-version: "26.2.5"
+version: "26.3.1"
 release: "4"
 description: "The 3D Graphics Library"
 sources:
  - "https://archive.mesa3d.org/mesa-${version}.tar.xz"
 sha256sum:
- - "794b3d1729075dae7ebd47c7283b7ca0cdb5dec668f7f11cc0a5d82f6138a0a5"
+ - "4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961"
 depends:
  - "elfutils"
  - "libxxf86vm"

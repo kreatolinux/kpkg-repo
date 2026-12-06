@@ -1,11 +1,11 @@
 name: ccache
-version: 4.14.2
+version: 4.14.4
 release: 2
 description: "ccache - a fast compiler cache"
 sources:
   - "https://github.com/ccache/ccache/archive/refs/tags/v$version.tar.gz"
 sha256sum:
-  - 1e6dcd9ba716d275f4db20fc4b3f23cee26f1fd62b0b710adf61d5d68cd09013
+  - 48fae9e7d0bffbf58ed7995527875578d30d7f4c54784c9357ac669577bdb6d3
 depends:
   - cmake
   - gcc
