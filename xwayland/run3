@@ -27,7 +27,9 @@ build_depends:
  - "wayland-protocols"
 
 build {
- macro build 
+ # Meson defaults to lib64 on aarch64; keep xwayland.pc in /usr/lib/pkgconfig
+ # where pkgconf looks (wlroots needs it to enable XWayland).
+ macro build --libdir=/usr/lib
 }
 
 package {
