@@ -17,6 +17,9 @@ depends:
  - "pixman"
  - "eudev"
  - "mesa"
+ # With XWayland enabled, libwlroots links xcb-ewmh/xcb-icccm and its .pc file
+ # requires them, so consumers need xcb-util-wm too.
+ - "xcb-util-wm"
 build_depends:
  - "meson"
  - "samurai"
@@ -27,7 +30,9 @@ opt_depends:
 no_chkupd: true
 
 build {
- macro build -Dwayland=enabled
+ # wlroots has no 'wayland' option (meson aborts on it); XWayland support is
+ # the intended feature, as build_depends and opt_depends say.
+ macro build -Dxwayland=enabled
 }
 
 package {
