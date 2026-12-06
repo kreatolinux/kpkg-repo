@@ -1573,3 +1573,25 @@ jobs:
       LOKI_ENDPOINT: ${{ secrets.LOKI_ENDPOINT }}
       LOKI_USERNAME: ${{ secrets.LOKI_USERNAME }}
       LOKI_PASSWORD: ${{ secrets.LOKI_PASSWORD }}
+
+  summary:
+    name: Build summary
+    # One combined summary per build level instead of one per matrix job.
+    # always() so failed, blocked and cancelled runs get one too.
+    if: ${{ always() && needs.init.result == 'success' }}
+    needs: [init, update-sums, build_level1, build_level2, build_level3, build_level4, build_level5, build_level6, build_level7, build_level8, build_level9, build_level10, build_level11, build_level12, build_level13, build_level14, build_level15, build_level16, build_level17, build_level18, build_level19, build_level20, build_level21, build_level22, build_level23, build_level24, build_level25, build_level26, build_level27, build_level28, build_level29, build_level30, build_level31, build_level32]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github/scripts
+      - name: Summarize builds by level
+        # A missing summary must never fail the build.
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INIT_OUTPUTS: ${{ toJSON(needs.init.outputs) }}
+        run: python3 .github/scripts/ci-summary.py
