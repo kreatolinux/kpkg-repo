@@ -9,7 +9,6 @@ sha256sum:
 depends:
  - "libseccomp"
  - "libcap"
- - "yajl"
  - "json-c"
 build_depends:
  - "gmake"
