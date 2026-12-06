@@ -18,7 +18,9 @@ build_depends:
  - "cmake"
 
 build {
- macro build 
+ # libsndfile 1.2.2 declares cmake_minimum_required below 3.5, which CMake 4
+ # refuses unless the policy floor is raised explicitly.
+ macro build -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 }
 
 package {
