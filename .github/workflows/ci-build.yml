@@ -367,8 +367,37 @@ jobs:
         continue-on-error: true
         with:
           pattern: pr-pkgs-${{ matrix.arch }}-*
-          merge-multiple: true
-          path: /var/cache/kpkg/archives
+          # One directory per artifact: with merge-multiple the artifacts are
+          # extracted concurrently into one tree, and two of them carrying the
+          # same archive corrupt it (seen as "Damaged tar archive").
+          path: /tmp/pr-artifacts
+
+      - name: Merge earlier levels' packages into the archive cache
+        if: ${{ steps.pr-download.outcome == 'success' }}
+        run: |
+          set -eu
+          mkdir -p /var/cache/kpkg/archives
+          merged=0
+          if [ -d /tmp/pr-artifacts ]; then
+            for dir in /tmp/pr-artifacts/*/; do
+              [ -d "$dir" ] || continue
+              ( cd "$dir" && find . -type f -name '*.kpkg' ) | while IFS= read -r f; do
+                dest="/var/cache/kpkg/archives/$f"
+                # The same archive can come from several artifacts; keep the
+                # first one that is a readable archive.
+                [ -e "$dest" ] && continue
+                if ! gzip -t "$dir/$f" 2>/dev/null; then
+                  echo "skipping unreadable archive $f from $(basename "$dir")" >&2
+                  continue
+                fi
+                mkdir -p "$(dirname "$dest")"
+                cp "$dir/$f" "$dest"
+              done
+            done
+            merged=$(find /var/cache/kpkg/archives/system -type f -name '*.kpkg' 2>/dev/null | wc -l | tr -d ' ')
+            rm -rf /tmp/pr-artifacts
+          fi
+          echo "archive cache holds $merged package archive(s) from earlier levels"
 
       - name: Check the download of earlier levels' packages
         if: ${{ steps.pr-download.outcome == 'failure' && matrix.dependencies != '' }}
@@ -718,9 +747,27 @@ jobs:
           # empty artifact, which is correct: its packages are on the mirror.
           # bootstrap/ is a host toolchain cache, not a package, so only system/
           # is collected.
+          MIRRORS=$(sed -n 's/^[[:space:]]*binRepos[[:space:]]*=[[:space:]]*//p' /etc/kpkg/kpkg.conf 2>/dev/null | tr -d '"' | tail -1)
+          MIRRORS=${MIRRORS:-mirror.krea.to}
           if [ -f /tmp/pr-build-start ] && [ -d /var/cache/kpkg/archives/system ]; then
             ( cd /var/cache/kpkg/archives && find ./system -type f -name '*.kpkg' -newer /tmp/pr-build-start |
               while IFS= read -r f; do
+                # Dependencies kpkg fetched from the mirror during the build are
+                # newer than the stamp too. Re-uploading them would only put the
+                # same archive into many artifacts, so skip an archive whose
+                # mirror copy has the same size: a rebuilt archive (for example
+                # a SONAME consumer) differs from the mirror's.
+                target=$(basename "$(dirname "$f")")
+                size=$(wc -c < "$f" | tr -d ' ')
+                remote=""
+                for mirror in $MIRRORS; do
+                  remote=$(curl -sfIL --max-time 20 "https://$mirror/archives/system/$target/$(basename "$f")" 2>/dev/null |
+                    tr -d '\r' | awk 'tolower($1) == "content-length:" { n = $2 } END { print n }') || remote=""
+                  [ -n "$remote" ] && break
+                done
+                if [ -n "$remote" ] && [ "$remote" = "$size" ]; then
+                  continue
+                fi
                 mkdir -p "/tmp/pr-pkgs/$(dirname "$f")"
                 cp "$f" "/tmp/pr-pkgs/$f"
               done )
