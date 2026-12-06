@@ -56,6 +56,14 @@ func build_webkitgtk3 {
   exec "ninja -C build -j2"
 }
 
+# webkitgtk3 and webkitgtk4 are symlinks to this directory and use their
+# build_<name> functions; the directory name itself (what CI builds when this
+# recipe changes) gets the GTK 4 port, like grub, linux and glibc default to
+# their main variant.
+build {
+  build_webkitgtk4
+}
+
 package {
   exec "DESTDIR=\"$ROOT\" ninja -C build install"
 }
