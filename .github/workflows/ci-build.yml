@@ -131,7 +131,26 @@ jobs:
           fi
           echo "run_id=$LATEST_RUN_ID" >> $GITHUB_OUTPUT
 
-      - uses: actions/download-artifact@v8
+      - name: Download kpkg
+        id: kpkg-download
+        # The artifact service sometimes answers "Server Error"; retry once
+        # after a pause instead of failing the whole component.
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.arch == 'arm64' && 'kpkg-arm64-linux-debug' || 'kpkg-amd64-linux-debug' }}
+          path: /tmp/kpkg-bin
+          github-token: ${{ secrets.GH_PAT }}
+          repository: kreatolinux/src
+          run-id: ${{ steps.get-run-id.outputs.run_id }}
+
+      - name: Wait before retrying the kpkg download
+        if: ${{ steps.kpkg-download.outcome == 'failure' }}
+        run: sleep 30
+
+      - name: Download kpkg (retry)
+        if: ${{ steps.kpkg-download.outcome == 'failure' }}
+        uses: actions/download-artifact@v8
         with:
           name: ${{ matrix.arch == 'arm64' && 'kpkg-arm64-linux-debug' || 'kpkg-amd64-linux-debug' }}
           path: /tmp/kpkg-bin
@@ -372,8 +391,27 @@ jobs:
           # same archive corrupt it (seen as "Damaged tar archive").
           path: /tmp/pr-artifacts
 
+      - name: Wait before retrying the download of earlier levels' packages
+        if: ${{ steps.pr-download.outcome == 'failure' }}
+        run: sleep 30
+
+      - name: Download packages built by earlier levels (retry)
+        id: pr-download-retry
+        # Artifacts that sibling jobs of this level are still uploading can be
+        # listed and then not be found ("No artifacts found for ID"); the
+        # retry lists the run again. The service also fails transiently.
+        if: ${{ steps.pr-download.outcome == 'failure' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: pr-pkgs-${{ matrix.arch }}-*
+          # One directory per artifact: with merge-multiple the artifacts are
+          # extracted concurrently into one tree, and two of them carrying the
+          # same archive corrupt it (seen as "Damaged tar archive").
+          path: /tmp/pr-artifacts
+
       - name: Merge earlier levels' packages into the archive cache
-        if: ${{ steps.pr-download.outcome == 'success' }}
+        if: ${{ steps.pr-download.outcome == 'success' || steps.pr-download-retry.outcome == 'success' }}
         run: |
           set -eu
           mkdir -p /var/cache/kpkg/archives
@@ -400,7 +438,7 @@ jobs:
           echo "archive cache holds $merged package archive(s) from earlier levels"
 
       - name: Check the download of earlier levels' packages
-        if: ${{ steps.pr-download.outcome == 'failure' && matrix.dependencies != '' }}
+        if: ${{ steps.pr-download.outcome == 'failure' && steps.pr-download-retry.outcome != 'success' && matrix.dependencies != '' }}
         run: |
           echo "❌ ${{ matrix.packages }}: could not download the packages of earlier levels" >> "$GITHUB_STEP_SUMMARY"
           echo "download of pr-pkgs-${{ matrix.arch }}-* failed while this component has dependencies" >&2
