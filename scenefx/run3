@@ -20,7 +20,7 @@ build_depends:
  - "wayland-protocols"
 
 build {
- macro build -Dexamples=false
+ macro build --libdir=/usr/lib -Dexamples=false
 }
 
 package {

@@ -1,6 +1,6 @@
 name: "wlroots"
 version: "0.20.1"
-release: "1"
+release: "2"
 description: "Modules for building a Wayland compositor"
 sources:
    - "https://gitlab.freedesktop.org/wlroots/wlroots/-/archive/${version}/wlroots-${version}.tar.gz"
@@ -32,7 +32,7 @@ no_chkupd: true
 build {
  # wlroots has no 'wayland' option (meson aborts on it); XWayland support is
  # the intended feature, as build_depends and opt_depends say.
- macro build -Dxwayland=enabled
+ macro build --libdir=/usr/lib -Dxwayland=enabled
 }
 
 package {
