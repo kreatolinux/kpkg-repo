@@ -108,6 +108,7 @@ jobs:
       image: ${{ steps.compute-matrix.outputs.image }}
       image_sha: ${{ steps.compute-matrix.outputs.image_sha }}
       force_build: ${{ steps.compute-matrix.outputs.force_build }}
+      roots: ${{ steps.compute-matrix.outputs.roots }}
       llvm: ${{ steps.compute-matrix.outputs.llvm }}
       bin_cache: ${{ steps.compute-matrix.outputs.bin_cache }}
       enable_upterm_ssh: ${{ steps.compute-matrix.outputs.enable_upterm_ssh }}
@@ -261,23 +262,37 @@ jobs:
           chmod +x "$KPKG_BIN"
           rm -rf /etc/kpkg/repos/main
           mkdir -p /etc/kpkg/repos
-          ln -s "$GITHUB_WORKSPACE" /etc/kpkg/repos/main
+          # The topology reads the recipes. A dispatched PR validation checks
+          # out the ref it was dispatched on, not the PR, so read the PR head
+          # instead (pull_request events already check out the PR branch).
+          RECIPES="$GITHUB_WORKSPACE"
+          if [ "$PR_VALIDATION" = true ] && [ -n "${HEAD_SHA:-}" ]; then
+            git -C "$GITHUB_WORKSPACE" worktree add --detach /tmp/pr-head "$HEAD_SHA"
+            RECIPES=/tmp/pr-head
+          fi
+          ln -s "$RECIPES" /etc/kpkg/repos/main
 
           if [ "$SHOULD_BUILD" = true ] && [ -n "$PACKAGES" ]; then
+            # Every mode builds the real topology. PR validation used to flatten
+            # the selected roots into a single level, which made one job build
+            # their whole closure from source and hit the 350-minute timeout
+            # (gdm, cargo-c, evolution-data-server). Levels now run exactly as on
+            # master; PR jobs pass the packages of one level to the next through
+            # run artifacts instead of object storage.
             ROOTS=$(printf '%s\n' "$PACKAGES" | paste -sd, -)
-            if [ "${{ github.event_name }}" = pull_request ] || [ "$PR_VALIDATION" = true ]; then
-              # PR jobs cannot publish dependency artifacts for later levels.
-              # Keep selected roots in one level; kpkg resolves their closure locally.
-              python3 -c 'import json,sys; roots=sorted(set(sys.argv[1].split(","))); print(json.dumps({"schema_version":1,"roots":roots,"nodes":[{"name":name,"repo":"main"} for name in roots],"edges":[]},separators=(",",":")))' "$ROOTS" > /tmp/topology.json
-            else
-              KPKG_ENABLE_DEBUG=0 "$KPKG_BIN" repl -a "get --all depends.$ROOTS.build.json" > /tmp/topology.json
-            fi
+            KPKG_ENABLE_DEBUG=0 "$KPKG_BIN" repl -a "get --all depends.$ROOTS.build.json" > /tmp/topology.json
           else
             printf '%s\n' '{"schema_version":1,"roots":[],"nodes":[],"edges":[]}' > /tmp/topology.json
           fi
           python3 .github/scripts/ci-topology.py /tmp/topology.json             --arch "$ARCH" --max-levels 32 --github-output "$GITHUB_OUTPUT"             --plan-json /tmp/ci-topology-plan.json
           echo "push=$PUSH" >> "$GITHUB_OUTPUT"
           echo "pr_validation=$PR_VALIDATION" >> "$GITHUB_OUTPUT"
+          # The packages this run was asked to build (the changed recipes of a
+          # PR). PR jobs force-build only these; the rest of the closure is
+          # taken from the mirror or from earlier levels' artifacts.
+          if [ "$PR_VALIDATION" = true ] || [ "${{ github.event_name }}" = pull_request ]; then
+            echo "roots=$(printf '%s\n' "$PACKAGES" | paste -sd' ' -)" >> "$GITHUB_OUTPUT"
+          fi
           echo "source_ref=$SOURCE_REF" >> "$GITHUB_OUTPUT"
           echo "should_build=$SHOULD_BUILD" >> "$GITHUB_OUTPUT"
 
@@ -318,6 +333,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level1_matrix }}
@@ -328,7 +346,8 @@ jobs:
       phase_name: "Dependency level 1"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -353,6 +372,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level1]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level2_matrix }}
@@ -363,7 +385,8 @@ jobs:
       phase_name: "Dependency level 2"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -388,6 +411,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level2]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level3_matrix }}
@@ -398,7 +424,8 @@ jobs:
       phase_name: "Dependency level 3"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -423,6 +450,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level3]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level4_matrix }}
@@ -433,7 +463,8 @@ jobs:
       phase_name: "Dependency level 4"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -458,6 +489,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level4]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level5_matrix }}
@@ -468,7 +502,8 @@ jobs:
       phase_name: "Dependency level 5"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -493,6 +528,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level5]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level6_matrix }}
@@ -503,7 +541,8 @@ jobs:
       phase_name: "Dependency level 6"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -528,6 +567,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level6]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level7_matrix }}
@@ -538,7 +580,8 @@ jobs:
       phase_name: "Dependency level 7"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -563,6 +606,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level7]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level8_matrix }}
@@ -573,7 +619,8 @@ jobs:
       phase_name: "Dependency level 8"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -598,6 +645,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level8]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level9_matrix }}
@@ -608,7 +658,8 @@ jobs:
       phase_name: "Dependency level 9"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -633,6 +684,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level9]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level10_matrix }}
@@ -643,7 +697,8 @@ jobs:
       phase_name: "Dependency level 10"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -668,6 +723,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level10]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level11_matrix }}
@@ -678,7 +736,8 @@ jobs:
       phase_name: "Dependency level 11"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -703,6 +762,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level11]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level12_matrix }}
@@ -713,7 +775,8 @@ jobs:
       phase_name: "Dependency level 12"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -738,6 +801,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level12]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level13_matrix }}
@@ -748,7 +814,8 @@ jobs:
       phase_name: "Dependency level 13"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -773,6 +840,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level13]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level14_matrix }}
@@ -783,7 +853,8 @@ jobs:
       phase_name: "Dependency level 14"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -808,6 +879,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level14]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level15_matrix }}
@@ -818,7 +892,8 @@ jobs:
       phase_name: "Dependency level 15"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -843,6 +918,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level15]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level16_matrix }}
@@ -853,7 +931,8 @@ jobs:
       phase_name: "Dependency level 16"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -878,6 +957,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level16]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level17_matrix }}
@@ -888,7 +970,8 @@ jobs:
       phase_name: "Dependency level 17"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -913,6 +996,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level17]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level18_matrix }}
@@ -923,7 +1009,8 @@ jobs:
       phase_name: "Dependency level 18"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -948,6 +1035,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level18]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level19_matrix }}
@@ -958,7 +1048,8 @@ jobs:
       phase_name: "Dependency level 19"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -983,6 +1074,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level19]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level20_matrix }}
@@ -993,7 +1087,8 @@ jobs:
       phase_name: "Dependency level 20"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -1018,6 +1113,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level20]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level21_matrix }}
@@ -1028,7 +1126,8 @@ jobs:
       phase_name: "Dependency level 21"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -1053,6 +1152,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level21]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level22_matrix }}
@@ -1063,7 +1165,8 @@ jobs:
       phase_name: "Dependency level 22"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -1088,6 +1191,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level22]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level23_matrix }}
@@ -1098,7 +1204,8 @@ jobs:
       phase_name: "Dependency level 23"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -1123,6 +1230,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level23]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level24_matrix }}
@@ -1133,7 +1243,8 @@ jobs:
       phase_name: "Dependency level 24"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -1158,6 +1269,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level24]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level25_matrix }}
@@ -1168,7 +1282,8 @@ jobs:
       phase_name: "Dependency level 25"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -1193,6 +1308,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level25]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level26_matrix }}
@@ -1203,7 +1321,8 @@ jobs:
       phase_name: "Dependency level 26"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -1228,6 +1347,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level26]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level27_matrix }}
@@ -1238,7 +1360,8 @@ jobs:
       phase_name: "Dependency level 27"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -1263,6 +1386,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level27]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level28_matrix }}
@@ -1273,7 +1399,8 @@ jobs:
       phase_name: "Dependency level 28"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -1298,6 +1425,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level28]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level29_matrix }}
@@ -1308,7 +1438,8 @@ jobs:
       phase_name: "Dependency level 29"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -1333,6 +1464,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level29]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level30_matrix }}
@@ -1343,7 +1477,8 @@ jobs:
       phase_name: "Dependency level 30"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -1368,6 +1503,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level30]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level31_matrix }}
@@ -1378,7 +1516,8 @@ jobs:
       phase_name: "Dependency level 31"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -1403,6 +1542,9 @@ jobs:
       (needs.init.outputs.should_build == 'true' || github.event_name == 'workflow_dispatch') &&
       (needs.update-sums.result == 'success' || needs.update-sums.result == 'skipped')
     needs: [init, update-sums, build_level31]
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci-build.yml
     with:
       matrix: ${{ needs.init.outputs.level32_matrix }}
@@ -1413,7 +1555,8 @@ jobs:
       phase_name: "Dependency level 32"
       image: ${{ needs.init.outputs.image }}
       image_sha: ${{ needs.init.outputs.image_sha }}
-      force_build: ${{ needs.init.outputs.pr_validation == 'true' || github.event_name == 'pull_request' || needs.init.outputs.force_build == 'true' }}
+      force_build: ${{ needs.init.outputs.force_build == 'true' }}
+      pr_roots: ${{ needs.init.outputs.roots }}
       bin_cache: ${{ needs.init.outputs.bin_cache == 'true' }}
       llvm: ${{ needs.init.outputs.llvm == 'true' }}
       enable_upterm_ssh: ${{ needs.init.outputs.enable_upterm_ssh == 'true' }}
@@ -1430,3 +1573,25 @@ jobs:
       LOKI_ENDPOINT: ${{ secrets.LOKI_ENDPOINT }}
       LOKI_USERNAME: ${{ secrets.LOKI_USERNAME }}
       LOKI_PASSWORD: ${{ secrets.LOKI_PASSWORD }}
+
+  summary:
+    name: Build summary
+    # One combined summary per build level instead of one per matrix job.
+    # always() so failed, blocked and cancelled runs get one too.
+    if: ${{ always() && needs.init.result == 'success' }}
+    needs: [init, update-sums, build_level1, build_level2, build_level3, build_level4, build_level5, build_level6, build_level7, build_level8, build_level9, build_level10, build_level11, build_level12, build_level13, build_level14, build_level15, build_level16, build_level17, build_level18, build_level19, build_level20, build_level21, build_level22, build_level23, build_level24, build_level25, build_level26, build_level27, build_level28, build_level29, build_level30, build_level31, build_level32]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github/scripts
+      - name: Summarize builds by level
+        # A missing summary must never fail the build.
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INIT_OUTPUTS: ${{ toJSON(needs.init.outputs) }}
+        run: python3 .github/scripts/ci-summary.py
