@@ -1,6 +1,6 @@
 name: "mozjs140"
 version: "140.3.0"
-release: "3"
+release: "4"
 description: "SpiderMonkey JavaScript and WebAssembly Engine"
 sources:
  - "https://archive.mozilla.org/pub/firefox/releases/${version}esr/source/firefox-${version}esr.source.tar.xz"

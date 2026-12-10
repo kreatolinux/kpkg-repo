@@ -1,17 +1,19 @@
 name: "libressl"
-version: "4.3.3"
+version: "4.4.1"
 release: "2"
 description: "TLS library"
 sources:
  - "https://ftp.openbsd.org/pub/OpenBSD/LibreSSL/libressl-${version}.tar.gz"
 sha256sum:
- - "ff97c432457f349e6ba3d416ab903bc7468f1436f0f32efe5fff808de292c7b8"
+ - "290cdf1b53c086255dc302f118b98602a444e9ae6d11e9bfdd8c9b1b60aa3a22"
 build_depends:
   - "gmake"
   - "cmake"
 
 build {
- macro build -DCMAKE_INSTALL_PREFIX=/usr/lib/libressl -DOPENSSLDIR=/etc/libressl
+ # LibreSSL lives in its own prefix next to OpenSSL, so its programs and
+ # libraries need a runpath to find libcrypto/libssl/libtls there.
+ macro build -DCMAKE_INSTALL_PREFIX=/usr/lib/libressl -DOPENSSLDIR=/etc/libressl -DCMAKE_INSTALL_RPATH=/usr/lib/libressl/lib
 }
 
 package {

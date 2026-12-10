@@ -22,7 +22,7 @@ opt_depends:
 
 build {
   local bluez5 = "disabled"
-  if ${exec("command -v bluetoothctl")}.exit() == 0 {
+  if ${exec("command -v bluetoothctl").exit()} == 0 {
     global bluez5 = "enabled"
   }
 

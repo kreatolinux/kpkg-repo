@@ -1,11 +1,11 @@
 name: "harfbuzz"
-version: "14.6.0"
+version: "15.2.0"
 release: "4"
 description: "FriBidi is an implementation of Unicode Bidirectional Algorithm"
 sources:
  - "https://github.com/harfbuzz/harfbuzz/releases/download/${version}/harfbuzz-${version}.tar.xz"
 sha256sum:
- - "d07a007327277708a2a73ae437887cdbaf282937f6d03ca5467723e9099af586"
+ - "e2ec49090744383cdbe7df808c1cedaafba06a97be8dc4211fe546ba585f12cb"
 depends:
  - "freetype"
  - "icu"

@@ -4,8 +4,10 @@ release: "1"
 description: "The Common Unix Printing System"
 sources:
   - "https://github.com/OpenPrinting/cups/releases/download/v$version/cups-$version-source.tar.gz"
+  - "cups-dest.patch"
 sha256sum:
   - "ab4d9cd7f3e58060091d2b24972223d6401675f11c49b65abf4f6ef31dea22ff"
+  - "2048926f5b86493f790f92bdad9f97472da9a66a223fa8dbee4a59f7fc2e62a6"
 depends:
   - "libtool"
   - "colord"
@@ -23,7 +25,7 @@ build {
   # but _cups_getdata_t does not declare them.
   exec "patch -Np1 -i ../cups-dest.patch"
 
-  if ${exec("command -v systemctl")}.exit() != 0 {
+  if ${exec("command -v systemctl").exit()} != 0 {
     local extraArgs = "--disable-systemd"
   }
 

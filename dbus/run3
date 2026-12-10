@@ -1,11 +1,11 @@
 name: "dbus"
-version: "1.16.2"
+version: "1.16.4"
 release: "11"
 description: "Message bus system"
 sources:
  - "https://dbus.freedesktop.org/releases/dbus/dbus-${version}.tar.xz"
 sha256sum:
- - "0ba2a1a4b16afe7bceb2c07e9ce99a8c2c3508e5dec290dbb643384bd6beb7e2"
+ - "d08b05526c2cb7966a5fb79210d6112b1aca3d135f315c1b302e14b4b0297dac"
 depends:
  - "expat"
  - "kreato-fs-essentials"
@@ -29,8 +29,13 @@ package {
 
  # dbus-daemon-launch-helper must be setuid root and owned by the messagebus
  # group, or system-bus service activation fails. meson installs it 0755.
- exec "chown 0:18 $ROOT/usr/libexec/dbus-daemon-launch-helper"
- exec "chmod 4754 $ROOT/usr/libexec/dbus-daemon-launch-helper"
+ # The builder can be unprivileged (CI's is: chown of a staged file fails
+ # with EPERM and breaks the build), so the mode is set here and the
+ # ownership is best effort here and enforced again in postinstall.
+ exec "chown 0:18 $ROOT/usr/libexec/dbus-daemon-launch-helper 2>/dev/null || true"
+ # kpkg archives the staging owner as is, so the setuid bit is never shipped:
+ # postinstall sets it once the file really is root:messagebus.
+ exec "chmod 0754 $ROOT/usr/libexec/dbus-daemon-launch-helper"
 
  # Applied by kreato-sysusers in postinstall.
  exec "mkdir -p $ROOT/usr/lib/sysusers.d"
@@ -46,10 +51,11 @@ postinstall {
   # seeds does not have it and does not need the accounts, so this is a no-op
   # there.
   exec "if [ -x \"${ROOT:-}/usr/libexec/kreato-sysusers\" ]; then \"${ROOT:-}/usr/libexec/kreato-sysusers\" \"${ROOT:-}/usr/lib/sysusers.d/dbus.conf\"; fi"
- # gid 18 is messagebus; package() already sets these, restore them if an
- # install dropped the setuid bit.
- exec "chown 0:18 $ROOT/usr/libexec/dbus-daemon-launch-helper"
- exec "chmod 4754 $ROOT/usr/libexec/dbus-daemon-launch-helper"
+ # gid 18 is messagebus. The setuid bit goes on only after the chown
+ # succeeds: on a real install this runs as root and must succeed; a
+ # build-time hook in the sandbox cannot chown to gid 18 and stays at 0754,
+ # so a setuid binary is never left owned by the build user.
+ exec "if chown 0:18 $ROOT/usr/libexec/dbus-daemon-launch-helper 2>/dev/null; then chmod 4754 $ROOT/usr/libexec/dbus-daemon-launch-helper; else echo 'dbus: cannot chown dbus-daemon-launch-helper to 0:18, leaving it without the setuid bit' >&2; chmod 0754 $ROOT/usr/libexec/dbus-daemon-launch-helper; fi"
   # The core applies presets to the units installed when it is set up; a
   # package installed later enables its own units here.
   exec "if [ -x /usr/bin/systemctl ] && [ -e /etc/jumpstart/cores/enabled/systemd ]; then /usr/bin/systemctl preset dbus.service || true; fi"

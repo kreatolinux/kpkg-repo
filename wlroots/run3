@@ -1,6 +1,6 @@
 name: "wlroots"
 version: "0.20.1"
-release: "1"
+release: "2"
 description: "Modules for building a Wayland compositor"
 sources:
    - "https://gitlab.freedesktop.org/wlroots/wlroots/-/archive/${version}/wlroots-${version}.tar.gz"
@@ -17,6 +17,9 @@ depends:
  - "pixman"
  - "eudev"
  - "mesa"
+ # With XWayland enabled, libwlroots links xcb-ewmh/xcb-icccm and its .pc file
+ # requires them, so consumers need xcb-util-wm too.
+ - "xcb-util-wm"
 build_depends:
  - "meson"
  - "samurai"
@@ -27,7 +30,9 @@ opt_depends:
 no_chkupd: true
 
 build {
- macro build -Dwayland=enabled
+ # wlroots has no 'wayland' option (meson aborts on it); XWayland support is
+ # the intended feature, as build_depends and opt_depends say.
+ macro build --libdir=/usr/lib -Dxwayland=enabled
 }
 
 package {
