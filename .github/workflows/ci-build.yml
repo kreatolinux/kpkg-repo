@@ -620,6 +620,23 @@ jobs:
             done
           fi
 
+          # A group package (is_group: true) has nothing to build: kpkg only
+          # installs its dependencies and never writes an archive. Building one
+          # anyway failed gnu-core (the sandbox env lost /usr/bin/env once
+          # gnu-coreutils took over busybox's applet paths on the host) and
+          # builder-essentials (empty archive upload), and the --downloadOnly
+          # probe above always "fails" on a group's nonexistent archive.
+          GROUP_ONLY=true
+          for package in ${{ matrix.packages }}; do
+            if ! grep -Eq '^is_group:[[:space:]]*"?true"?[[:space:]]*$' "$GITHUB_WORKSPACE/$package/run3" 2>/dev/null; then
+              GROUP_ONLY=false
+            fi
+          done
+          if [ "$GROUP_ONLY" = "true" ]; then
+            echo "'${{ matrix.packages }}' is group-only; nothing to build or publish"
+            IS_USELESS="true"
+          fi
+
           if [ "$IS_USELESS" = "true" ]; then
             mkdir -p /var/cache/kpkg/archives
             touch /var/cache/kpkg/archives/IS_USELESS
@@ -987,17 +1004,7 @@ jobs:
           # keeps the object layout the mirror already serves.
           # The return value has to be honoured: without it a failed archive
           # upload would be swallowed and the step would report success.
-          # A group package (is_group: true) installs no files and kpkg never
-          # archives it, so a component made only of groups legitimately has
-          # nothing to publish; requiring an archive there failed
-          # builder-essentials on every full build.
-          archives_required=false
-          for package in ${{ matrix.packages }}; do
-            if ! grep -Eq '^is_group:[[:space:]]*"?true"?[[:space:]]*$' "$GITHUB_WORKSPACE/$package/run3" 2>/dev/null; then
-              archives_required=true
-            fi
-          done
-          upload_dir /var/cache/kpkg/archives "s3://$KPKG_BUCKET/archives" "$archives_required" archives || exit 1
+          upload_dir /var/cache/kpkg/archives "s3://$KPKG_BUCKET/archives" true archives || exit 1
 
           # Source-cache entries may be dangling links to extracted files.
           # They are optional; archive publication and its marker must not
