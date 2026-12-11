@@ -1,6 +1,6 @@
 name: "xmlto"
 version: "0.0.29"
-release: "3"
+release: "4"
 description: "Convert xml to many other formats"
 sources:
  - "https://deb.debian.org/debian/pool/main/x/xmlto/xmlto_${version}.orig.tar.bz2"
@@ -21,11 +21,23 @@ build {
  env CFLAGS="$CFLAGS -Wno-implicit-int"
  env LINKS="/usr/bin/links"
  exec "./configure --prefix=/usr"
+ # The man pages are generated with xsltproc against docbook-xsl. Build deps
+ # are installed with postinstalls skipped, so docbook-xsl's /etc/xml/catalog
+ # rewrite rules are absent; provide a local catalog (same as xdg-user-dirs).
+ exec "xmlcatalog --noout --create \"$SRCDIR/docbook-catalog.xml\""
+ for base in ["http://docbook.sourceforge.net/release/xsl/current", "$(ls -d /usr/share/xml/docbook/xsl-stylesheets-* | tail -1)"] {
+  exec "xmlcatalog --noout --add rewriteSystem \"$base\" \"$(ls -d /usr/share/xml/docbook/xsl-stylesheets-* | tail -1)\" \"$SRCDIR/docbook-catalog.xml\""
+  exec "xmlcatalog --noout --add rewriteURI \"$base\" \"$(ls -d /usr/share/xml/docbook/xsl-stylesheets-* | tail -1)\" \"$SRCDIR/docbook-catalog.xml\""
+ }
+ for v in ["4.1.2", "4.2", "4.3", "4.4", "4.5"] {
+  exec "xmlcatalog --noout --add rewriteSystem \"http://www.oasis-open.org/docbook/xml/$v\" \"$(ls -d /usr/share/xml/docbook/xml-dtd-* | tail -1)\" \"$SRCDIR/docbook-catalog.xml\""
+  exec "xmlcatalog --noout --add rewriteURI \"http://www.oasis-open.org/docbook/xml/$v\" \"$(ls -d /usr/share/xml/docbook/xml-dtd-* | tail -1)\" \"$SRCDIR/docbook-catalog.xml\""
+ }
+ env XML_CATALOG_FILES="$SRCDIR/docbook-catalog.xml"
  exec "make"
 }
 
 package {
+ env XML_CATALOG_FILES="$SRCDIR/docbook-catalog.xml"
  exec "make DESTDIR=$ROOT install"
 }
-
-

@@ -620,6 +620,23 @@ jobs:
             done
           fi
 
+          # A group package (is_group: true) has nothing to build: kpkg only
+          # installs its dependencies and never writes an archive. Building one
+          # anyway failed gnu-core (the sandbox env lost /usr/bin/env once
+          # gnu-coreutils took over busybox's applet paths on the host) and
+          # builder-essentials (empty archive upload), and the --downloadOnly
+          # probe above always "fails" on a group's nonexistent archive.
+          GROUP_ONLY=true
+          for package in ${{ matrix.packages }}; do
+            if ! grep -Eq '^is_group:[[:space:]]*"?true"?[[:space:]]*$' "$GITHUB_WORKSPACE/$package/run3" 2>/dev/null; then
+              GROUP_ONLY=false
+            fi
+          done
+          if [ "$GROUP_ONLY" = "true" ]; then
+            echo "'${{ matrix.packages }}' is group-only; nothing to build or publish"
+            IS_USELESS="true"
+          fi
+
           if [ "$IS_USELESS" = "true" ]; then
             mkdir -p /var/cache/kpkg/archives
             touch /var/cache/kpkg/archives/IS_USELESS

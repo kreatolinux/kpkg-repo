@@ -1,6 +1,6 @@
 name: "itstool"
 version: "2.0.7"
-release: "2"
+release: "3"
 description: "Tool for translating XML documents with PO files"
 sources:
  - "https://files.itstool.org/itstool/itstool-${version}.tar.bz2"
@@ -11,6 +11,10 @@ depends:
  - "libxml2"
 build_depends:
  - "gmake"
+ # itstool's configure imports the libxml2 Python bindings. The builder
+ # rootfs can carry an older libxml2 that predates them, so have CI install
+ # the current archive (it ships libxml2mod) into the build root first.
+ - "libxml2"
 
 build {
  macro build 
