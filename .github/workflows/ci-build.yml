@@ -987,7 +987,17 @@ jobs:
           # keeps the object layout the mirror already serves.
           # The return value has to be honoured: without it a failed archive
           # upload would be swallowed and the step would report success.
-          upload_dir /var/cache/kpkg/archives "s3://$KPKG_BUCKET/archives" true archives || exit 1
+          # A group package (is_group: true) installs no files and kpkg never
+          # archives it, so a component made only of groups legitimately has
+          # nothing to publish; requiring an archive there failed
+          # builder-essentials on every full build.
+          archives_required=false
+          for package in ${{ matrix.packages }}; do
+            if ! grep -Eq '^is_group:[[:space:]]*"?true"?[[:space:]]*$' "$GITHUB_WORKSPACE/$package/run3" 2>/dev/null; then
+              archives_required=true
+            fi
+          done
+          upload_dir /var/cache/kpkg/archives "s3://$KPKG_BUCKET/archives" "$archives_required" archives || exit 1
 
           # Source-cache entries may be dangling links to extracted files.
           # They are optional; archive publication and its marker must not
