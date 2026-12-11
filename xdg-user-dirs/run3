@@ -1,6 +1,6 @@
 name: "xdg-user-dirs"
 version: "0.20"
-release: "2"
+release: "3"
 description: "Tool to help manage the well-known user directories (Desktop, Documents, Downloads, Music, Pictures, Videos, ...)"
 license:
   - "GPL-2.0-or-later"
@@ -29,7 +29,10 @@ build_depends:
   - "docbook-xml"
 
 prepare {
-  exec "tar -xJf xdg-user-dirs-$version.tar.xz"
+  # --no-same-owner: this runs as an unprivileged user, and the tarball's
+  # entries are owned by uid 1000; without it tar cannot chown them and
+  # exits non-zero, failing the whole prepare stage.
+  exec "tar --no-same-owner -xJf xdg-user-dirs-$version.tar.xz"
 }
 
 build {
