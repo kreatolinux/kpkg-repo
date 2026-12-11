@@ -1,6 +1,6 @@
 name: xdg-utils
 version: 1.1.3
-release: 1
+release: 2
 description: "A set of tools that allows applications to easily integrate with the desktop environment of the user"
 sources:
   - "https://portland.freedesktop.org/download/xdg-utils-$version.tar.gz"
@@ -10,11 +10,25 @@ build_depends:
   - libxslt
   - xmlto
   - gmake
+  - docbook-xml
+  - docbook-xsl
 
 build {
   # xmlto lands in /usr/sbin but the generated Makefile hardcodes /usr/bin.
   exec "./configure --prefix=/usr --with-xmlto=/usr/sbin/xmlto"
-  env XML_CATALOG_FILES="/etc/xml/catalog"
+  # /etc/xml/catalog is written by docbook-xml/docbook-xsl postinstalls, which
+  # are skipped for build deps, so xmlto cannot resolve the DocBook 4.1.2 DTD.
+  # Build a local catalog instead (same as xmlto and xdg-user-dirs).
+  exec "xmlcatalog --noout --create \"$SRCDIR/docbook-catalog.xml\""
+  for base in ["http://docbook.sourceforge.net/release/xsl/current", "$(ls -d /usr/share/xml/docbook/xsl-stylesheets-* | tail -1)"] {
+    exec "xmlcatalog --noout --add rewriteSystem \"$base\" \"$(ls -d /usr/share/xml/docbook/xsl-stylesheets-* | tail -1)\" \"$SRCDIR/docbook-catalog.xml\""
+    exec "xmlcatalog --noout --add rewriteURI \"$base\" \"$(ls -d /usr/share/xml/docbook/xsl-stylesheets-* | tail -1)\" \"$SRCDIR/docbook-catalog.xml\""
+  }
+  for v in ["4.1.2", "4.2", "4.3", "4.4", "4.5"] {
+    exec "xmlcatalog --noout --add rewriteSystem \"http://www.oasis-open.org/docbook/xml/$v\" \"$(ls -d /usr/share/xml/docbook/xml-dtd-* | tail -1)\" \"$SRCDIR/docbook-catalog.xml\""
+    exec "xmlcatalog --noout --add rewriteURI \"http://www.oasis-open.org/docbook/xml/$v\" \"$(ls -d /usr/share/xml/docbook/xml-dtd-* | tail -1)\" \"$SRCDIR/docbook-catalog.xml\""
+  }
+  env XML_CATALOG_FILES="$SRCDIR/docbook-catalog.xml"
   exec "make"
 }
 
