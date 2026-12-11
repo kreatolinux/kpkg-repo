@@ -1,6 +1,6 @@
 name: "gptfdisk"
 version: "1.0.10"
-release: "1"
+release: "2"
 description: "GPT fdisk: sgdisk, cgdisk and gdisk partitioning tools"
 # Use a URL whose basename ends in .tar.gz: kpkg picks the extractor from the
 # filename, and a SourceForge ".../download" endpoint saves as "download" with
@@ -18,12 +18,15 @@ build_depends:
  - "gmake"
 
 # gptfdisk has no configure script; it builds with a plain Makefile. The
-# "build" and "install" targets honour these variables.
+# "build" and "install" targets honour these variables. The Makefile already
+# appends -D_FILE_OFFSET_BITS=64 to the environment's CXXFLAGS with +=, so
+# CXXFLAGS must not be overridden on the command line: Kongue leaves an
+# escaped \${CXXFLAGS} for make, which rejects it as self-referencing.
 # gdisk/cgdisk are the interactive ncurses front ends; sgdisk is what the image
 # builder needs and it has no ncurses dependency, so build only that. This also
 # avoids requiring the wide-character ncurses headers.
 build {
- exec "make -j$(nproc) sgdisk CXX=g++ CXXFLAGS=\"\${CXXFLAGS} -D_FILE_OFFSET_BITS=64\""
+ exec "make -j$(nproc) sgdisk CXX=g++"
 }
 
 package {
