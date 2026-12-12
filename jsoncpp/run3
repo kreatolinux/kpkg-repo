@@ -1,6 +1,6 @@
 name: "jsoncpp"
 version: "1.9.8"
-release: "1"
+release: "2"
 description: "A C++ library for interacting with JSON"
 sources:
  - "https://github.com/open-source-parsers/jsoncpp/archive/refs/tags/${version}.tar.gz"
@@ -10,7 +10,8 @@ build_depends:
  - "meson"
 
 build {
- macro build 
+ # Meson defaults libdir to lib64 on aarch64, where pkgconf does not search.
+ macro build --libdir=/usr/lib
 }
 
 package {
