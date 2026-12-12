@@ -1,6 +1,6 @@
 name: "wlroots"
 version: "0.20.1"
-release: "2"
+release: "3"
 description: "Modules for building a Wayland compositor"
 sources:
    - "https://gitlab.freedesktop.org/wlroots/wlroots/-/archive/${version}/wlroots-${version}.tar.gz"
