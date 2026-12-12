@@ -1,6 +1,6 @@
 name: "telepathy-glib"
 version: "0.24.2"
-release: "2"
+release: "3"
 description: "glib bindings for telepathy"
 sources:
  - "https://telepathy.freedesktop.org/releases/telepathy-glib/telepathy-glib-${version}.tar.gz"
@@ -24,5 +24,10 @@ build {
 
 package {
  macro package
+ # libtool archives bake absolute dependency .la paths into dependency_libs;
+ # the x86_64 archive referenced /usr/lib/libdbus-1.la, which the meson-built
+ # dbus no longer ships, breaking telepathy-mission-control's link. Shared-only
+ # consumers do not need them.
+ exec "find $ROOT -name '*.la' -delete"
 }
 
