@@ -1,11 +1,11 @@
 name: "flex"
-version: "2.7.12"
+version: "2.7.20"
 release: "1"
 description: "The Fast Lexical Analyzer - scanner generator for lexing in C and C++"
 sources:
   - "https://github.com/westes/flex/releases/download/v$version/flex-$version.tar.gz"
 sha256sum:
-  - "4a9de7f658d6e6c07cc6d309a6bb99395db0d1980a03ff05255126c070142c99"
+  - "a01c4a5e5b39c924b0d1de728e846b8fe6c1984c96bd42153caec959490f85c2"
 depends:
   - "m4"
 build_depends:

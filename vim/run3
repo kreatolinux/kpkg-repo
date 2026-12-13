@@ -1,11 +1,11 @@
 name: "vim"
-version: "9.2.1422"
+version: "9.2.1514"
 release: "3"
 description: "Vi Improved"
 sources:
  - "https://github.com/vim/vim/archive/refs/tags/v${version}.tar.gz"
 sha256sum:
- - "14f00a2427cea82fe75d16399813e90245ee6d9aa8da05ecee7157db32df687b"
+ - "64e9ac6cd9e3901dd52580ea813cb6e3ff4ae4ecb8eec02a291425777fac0a6b"
 depends:
  - "ncurses"
 build_depends:

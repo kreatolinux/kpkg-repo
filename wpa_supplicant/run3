@@ -1,11 +1,11 @@
 name: "wpa_supplicant"
-version: "2.12"
+version: "2.12.2"
 release: "3"
 description: "WPA client"
 sources:
   - "https://w1.fi/releases/wpa_supplicant-$version.tar.gz"
 sha256sum:
-  - "08e23937e16d0155e55cab2b51f51fbe10d80a1aa91c4e15442645059b737ef6"
+  - "69355cba5418b1beefbb0ab1dee8516ad863b19abab942b22535b6cd113012c5"
 depends:
   - "openssl"
   - "dbus"

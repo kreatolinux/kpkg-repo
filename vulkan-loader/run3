@@ -1,11 +1,11 @@
 name: "vulkan-loader"
-version: "1.4.369"
+version: "1.4.371"
 release: "1"
 description: "Vulkan ICD loader"
 sources:
  - "https://github.com/KhronosGroup/Vulkan-Loader/archive/refs/tags/v${version}.tar.gz"
 sha256sum:
- - "26e41e25d45005eb1b818b941b5877b5b41d05190dd18743948c954fdb47b280"
+ - "412b457ae344ff65c4d131ede0d61a991167f07d609dc57edfc7b3dbf7b703e0"
 depends:
  - "cmake"
  - "ninja"

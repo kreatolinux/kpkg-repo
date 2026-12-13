@@ -1,11 +1,11 @@
 name: "pango"
-version: "1.58.2"
-release: "3"
+version: "1.58.3"
+release: "1"
 description: "Text (i.e. glyph) layout engine library"
 sources:
  - "https://download.gnome.org/sources/pango/${version.split('.')[0:2].join('.')}/pango-${version}.tar.xz"
 sha256sum:
- - "342385b6ca3b7c73455d7c80a13b7dbe4489e00bc3bd4c5bd6ed4dce421e374a"
+ - "bab2411e28bfa926997be9846761ca67f6eb333f57d3bd6ef27fc576f9a38aac"
 depends:
  - "glib"
  - "cairo"

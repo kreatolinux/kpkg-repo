@@ -1,11 +1,11 @@
 name: "libical"
-version: "4.0.8"
+version: "4.0.9"
 release: "3"
 description: "An implementation of iCalendar protocols and data formats"
 sources:
   - "https://github.com/libical/libical/releases/download/v$version/libical-$version.tar.gz"
 sha256sum:
-  - "cd486bb3ece8256c34f1a236e174992c66ecb46b592a65f3f55d24d49eb66a5d"
+  - "7f3769bc420694630b81bd0a49a7031efabaca78d6b797afd276ab8f045b1e58"
 depends:
   - "glib"
 build_depends:
