@@ -1,6 +1,6 @@
 name: js115
 version: 115.6.0
-release: 5
+release: 6
 description: "Spidermonkey JavaScript and WebAssembly Engine"
 sources:
  - "https://archive.mozilla.org/pub/firefox/releases/${version}esr/source/firefox-${version}esr.source.tar.xz"
@@ -29,6 +29,10 @@ prepare {
   exec "git apply ../D190288.1705253813.diff"
   exec "git apply ../python314-mozbuild-ast.patch"
   exec "git apply ../bug1894423-remove-exclusive-data-move-ctor.patch"
+  # ICU 79's icu-i18n.pc lists icu-uc under Requires.private, so
+  # `pkg-config --libs icu-i18n` no longer yields -licuuc and libmozjs fails
+  # to link (undefined uloc_*/uenum_*). Ask for icu-uc explicitly.
+  exec "sed -i 's/\"icu-i18n >= 73.1\"/\"icu-i18n >= 73.1 icu-uc\"/' js/moz.configure"
 }
 
 build {
