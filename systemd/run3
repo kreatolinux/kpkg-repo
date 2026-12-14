@@ -1,6 +1,6 @@
 name: "systemd"
 version: "262.2"
-release: "8"
+release: "9"
 description: "The systemd System and Service Manager"
 sources:
   - "https://github.com/systemd/systemd/archive/refs/tags/v$version.tar.gz"
@@ -30,11 +30,11 @@ prepare {
 
   # kpkg's write hook rejects `..` paths and maps paths outside the source
   # tree into the sandbox root, so keep the shim inside $SRCDIR.
+  # write/append add no newline, so the shim is written in one go; \$ keeps
+  # the shell's own variables literal, and the sh/ln paths are resolved now,
+  # before the shim directory is put first in PATH.
   exec "mkdir -p kpkg-ln"
-  write "$SRCDIR/kpkg-ln/ln" "#!/bin/sh"
-  append "$SRCDIR/kpkg-ln/ln" "ARGS=$(echo $@ | sed \"s/--relative/-r/g;s/--help//g\")"
-  append "$SRCDIR/kpkg-ln/ln" "/bin/ln $ARGS"
-  append "$SRCDIR/kpkg-ln/ln" "exit 0"
+  write "$SRCDIR/kpkg-ln/ln" "#!${exec(\"command -v sh\").output()}\nARGS=\$(echo \$@ | sed \"s/--relative/-r/g;s/--help//g\")\n${exec(\"command -v ln\").output()} \$ARGS\nexit 0\n"
   exec "chmod +x kpkg-ln/ln"
 }
 
