@@ -1,24 +1,30 @@
 name: "mold"
 version: "3.0.0"
-release: "1"
+release: "2"
 description: "A Modern Linker"
 sources:
   - "https://github.com/rui314/mold/archive/refs/tags/v$version.tar.gz"
 sha256sum:
   - "1dee837e227b0c3f2661def602ef8ddc0b889ae5b1d28c1ddec5f29e08e5ceb5"
 depends:
-  - "cmake"
+  - "zlib"
 build_depends:
-  - "gmake"
+  - "rust"
+  - "git"
 
+# mold 3.0.0 is a Rust rewrite built with Cargo (a workspace under arch/); the
+# CMake build the recipe used up to 2.42 no longer exists in the tarball.
+# git: libmimalloc-sys is a git dependency and Cargo also clones its submodule.
 build {
-  exec "mkdir build"
-  cd "build"
-  exec "cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=c++ -DCMAKE_INSTALL_PREFIX=/usr .."
-  exec "cmake --build . -j $(nproc)"
+  exec "cargo build --release --locked"
 }
 
 package {
-  exec "cmake --install ."
+  exec "install -Dm755 target/release/mold \"$ROOT/usr/bin/mold\""
+  exec "ln -sf mold \"$ROOT/usr/bin/ld.mold\""
+  # mold -run preloads mold-wrapper.so; it looks next to the binary, then in
+  # /usr/local/lib/mold (the built-in default), then ../lib/mold.
+  exec "install -Dm755 target/release/mold-wrapper.so \"$ROOT/usr/lib/mold/mold-wrapper.so\""
+  exec "install -Dm644 docs/mold.1 \"$ROOT/usr/share/man/man1/mold.1\""
+  exec "install -Dm644 LICENSE \"$ROOT/usr/share/licenses/$name/LICENSE\""
 }
-

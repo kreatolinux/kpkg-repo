@@ -1,11 +1,11 @@
 name: tracker3
 version: 3.5.3
-release: 2
+release: 4
 description: "An efficient search engine and triplestore for desktop, embedded and mobile"
 sources:
-  - "https://gitlab.gnome.org/GNOME/tracker/-/archive/$version/tracker-$version.tar.gz"
+  - "https://download.gnome.org/sources/tracker/${version.split('.')[0:2].join('.')}/tracker-${version}.tar.xz"
 sha256sum:
-  - 32491e852a5debb4003993922516166dc8ab1f676fbd5a6612aa228593ec0070
+  - 1466c8b0897be5d9e056d87e10ad58927b588033f01af2f1a656a8921c3a28ee
 depends:
   - glib
   - libxml2
@@ -23,6 +23,10 @@ build_depends:
   - pygobject
 
 build {
+  # meson.build's strftime year-modifier probe passes `char *buf[100]` as a
+  # string; GCC 14+ rejects that (incompatible-pointer-types), so the probe
+  # "does not compile" and configure aborts. Use a char array, as upstream does.
+  exec "sed -i -e 's/char [*]buf[[]100[]];/char buf[100];/' -e 's/strftime (&buf,/strftime (buf,/' -e 's/strcmp (&buf,/strcmp (buf,/' meson.build"
   if ${exec("command -v systemctl > /dev/null").exit()} != 0 {
     local extraArgs = "-Dsystemd_user_services=false"
   }

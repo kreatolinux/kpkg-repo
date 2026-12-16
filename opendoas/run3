@@ -1,6 +1,6 @@
 name: "opendoas"
 version: "6.8.2"
-release: "1"
+release: "2"
 description: "Utility to execute a command as another user, sudo alternative"
 sources:
   - "https://github.com/Duncaen/OpenDoas/releases/download/v$version/opendoas-$version.tar.gz"
@@ -13,7 +13,11 @@ build_depends:
   - "gmake"
 
 build {
-  macro build --prefix=/usr
+  # The hand-written configure reads $TARGET from the environment when no
+  # --target is given, and CI exports TARGET=default. It then derives OS
+  # "default" instead of "linux", skips the Linux block that defines
+  # UID_MAX/GID_MAX, and doas.c fails to compile. Pass a real triplet.
+  exec "./configure --prefix=/usr --target=$(uname -m)-unknown-linux-gnu"
   exec "make"
 }
 

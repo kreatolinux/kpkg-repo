@@ -1,6 +1,6 @@
 name: "bemenu"
 version: "0.6.23"
-release: "1"
+release: "2"
 description: "Dynamic menu library and client program inspired by dmenu"
 sources:
  - "https://github.com/Cloudef/bemenu/releases/download/${version}/bemenu-${version}.tar.gz"
@@ -17,11 +17,15 @@ build_depends:
  - "pkgconf"
 
 build {
- exec "make clients wayland"
+ # PREFIX is baked in at build time (INSTALL_LIBDIR for renderer lookup, the
+ # .pc file), so it must match the install PREFIX.
+ exec "make PREFIX=/usr clients wayland"
 }
 
 package {
- macro package
+ # bemenu ships only a GNUmakefile, which `macro package` auto-detection
+ # does not recognize; install explicitly instead.
+ exec "make PREFIX=/usr DESTDIR=$ROOT install-base install-wayland"
 }
 
 

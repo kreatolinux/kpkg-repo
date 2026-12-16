@@ -1,6 +1,6 @@
 name: "xorg-server"
 version: "21.1.26"
-release: "2"
+release: "3"
 description: "Open source display server for the X Window System"
 sources:
  - "https://www.x.org/releases/individual/xserver/xorg-server-${version}.tar.gz"
@@ -29,7 +29,10 @@ build_depends:
  - "meson"
 
 build {
- macro build 
+ # Meson defaults libdir to lib64 on aarch64, which put xorg-server.pc and the
+ # module directory under /usr/lib64 on arm64; pkgconf does not search there,
+ # so drivers (xf86-input-libinput) failed with "Package 'xorg-server' not found".
+ macro build --libdir=/usr/lib
 }
 
 package {

@@ -1,6 +1,6 @@
 name: "seatd"
 version: "0.9.3"
-release: "1"
+release: "2"
 description: "Seat daemon."
 sources:
  - "https://git.sr.ht/~kennylevinsen/seatd/archive/${version}.tar.gz"
@@ -10,7 +10,8 @@ build_depends:
  - "meson"
 
 build {
- macro build
+ # Meson defaults libdir to lib64 on aarch64, where pkgconf does not search.
+ macro build --libdir=/usr/lib
 }
 
 package {

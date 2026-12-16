@@ -1,11 +1,11 @@
 name: "river"
-version: "0.3.12"
+version: "0.4.8"
 release: "1"
 description: "Dynamic tiling Wayland compositor"
 sources:
   - "https://codeberg.org/river/river/releases/download/v${version}/river-${version}.tar.gz"
 sha256sum:
-  - "06376cc7b38eb2307030f7ec0954db119d83c55a5226abe4c363c2dbec6f40c3"
+  - "6d4030526e307e40de357167b4d6daacb583aed353dd93e32e1314c2d34400fa"
 depends:
   - "wlroots"
   - "wayland"
@@ -17,6 +17,8 @@ build_depends:
   - "zig"
   - "pkgconf"
 
+# 0.4.x is the newest series that builds with the packaged zig 0.16 and
+# matches wlroots 0.20.1 (0.5.2 needs zig 0.17, 0.5.1 wants wlroots 0.20.2).
 build {
   exec "zig build -Doptimize=ReleaseSafe -Dcpu=baseline --prefix $ROOT/usr"
 }

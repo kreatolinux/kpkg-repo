@@ -1,6 +1,6 @@
 name: "zig"
 version: "0.16.0"
-release: "2"
+release: "3"
 description: "A general-purpose programming language and toolchain for maintaining robust, optimal and reusable software."
 no_chkupd: true
 sources:
@@ -13,7 +13,10 @@ build_depends:
  - "cmake"
 
 build {
- macro build -DCMAKE_BUILD_TYPE=None -DZIG_SHARED_LLVM=ON
+ # ZIG_TARGET_MCPU defaults to "native", which builds the zig compiler for
+ # the CI runner's CPU; on a runner with an older CPU it dies with SIGILL
+ # (river failed with exit 132). Build for the baseline CPU instead.
+ macro build -DCMAKE_BUILD_TYPE=None -DZIG_SHARED_LLVM=ON -DZIG_TARGET_MCPU=baseline
 }
 
 package {
