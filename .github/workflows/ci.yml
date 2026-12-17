@@ -1593,5 +1593,12 @@ jobs:
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          INIT_OUTPUTS: ${{ toJSON(needs.init.outputs) }}
-        run: python3 .github/scripts/ci-summary.py
+        # The level matrices outgrow the kernel's limit on one environment
+        # variable (128 KiB) in a full run, and bash then fails to start with
+        # "Argument list too long". The script body is written to a file
+        # rather than passed as an argument, so hand the JSON over that way.
+        run: |
+          cat > "$RUNNER_TEMP/init-outputs.json" <<'KPKG_INIT_OUTPUTS_EOF'
+          ${{ toJSON(needs.init.outputs) }}
+          KPKG_INIT_OUTPUTS_EOF
+          INIT_OUTPUTS_FILE="$RUNNER_TEMP/init-outputs.json" python3 .github/scripts/ci-summary.py

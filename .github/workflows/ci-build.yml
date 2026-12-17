@@ -903,8 +903,18 @@ jobs:
           # artifacts in the archive cache; --binCache lets kpkg satisfy
           # dependencies from there even with --useCacheIfAvailable=false, while
           # the requested packages are still rebuilt.
+          #
+          # Publishing builds use it too. Without it the sandbox keeps the
+          # builder image's copy of a dependency that is older than its recipe
+          # ("no local archive of libxml2-2.15.4-3, keeping the older copy from
+          # the build root"), even though earlier levels published the current
+          # archive. x86_64 itstool failed that way on 16 Dec: the image's
+          # libxml2 predates the Python bindings, so configure could not import
+          # libxml2, and 22 GNOME packages were blocked behind it. The install
+          # loop above did not replace the image's copy either.
           BIN_CACHE_ARGS=""
           if { [ "${{ inputs.bin_cache }}" = true ] || \
+               [ "${{ inputs.push }}" = true ] || \
                [ "${{ inputs.pr_validation }}" = true ] || \
                [ "${{ github.event_name }}" = pull_request ]; } && \
              [ -z "$TARGET_ARGS" ] && [ -z "$FORCE_INSTALL_ALL" ]; then

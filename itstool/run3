@@ -12,8 +12,9 @@ depends:
 build_depends:
  - "gmake"
  # itstool's configure imports the libxml2 Python bindings. The builder
- # rootfs can carry an older libxml2 that predates them, so have CI install
- # the current archive (it ships libxml2mod) into the build root first.
+ # rootfs can carry an older libxml2 that predates them; publishing CI builds
+ # pass --binCache so the sandbox uses the current archive (it ships
+ # libxml2mod) instead.
  - "libxml2"
 
 build {
