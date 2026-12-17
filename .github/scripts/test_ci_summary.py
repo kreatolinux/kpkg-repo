@@ -3,7 +3,9 @@
 
 import importlib.util
 import json
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -75,6 +77,36 @@ class SummaryTests(unittest.TestCase):
         text = SUMMARY.render(SUMMARY.level_matrices(outputs), [])
         self.assertIn("⚪ 1 not run", text)
 
+
+
+class InitOutputsTests(unittest.TestCase):
+    def setUp(self):
+        self.saved = {k: os.environ.get(k) for k in ("INIT_OUTPUTS", "INIT_OUTPUTS_FILE")}
+
+    def tearDown(self):
+        for key, value in self.saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    def test_reads_file_larger_than_one_env_var(self):
+        # A full run's matrices pass 128 KiB, the kernel's limit on a single
+        # environment string, so the workflow hands them over as a file.
+        big = {"level1_matrix": json.dumps({"include": [{"packages": "x" * 200000}]})}
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
+            json.dump(big, handle)
+        try:
+            os.environ["INIT_OUTPUTS_FILE"] = handle.name
+            os.environ["INIT_OUTPUTS"] = "{}"
+            self.assertEqual(json.loads(SUMMARY.read_init_outputs()), big)
+        finally:
+            os.unlink(handle.name)
+
+    def test_falls_back_to_env(self):
+        os.environ.pop("INIT_OUTPUTS_FILE", None)
+        os.environ["INIT_OUTPUTS"] = '{"a": "1"}'
+        self.assertEqual(SUMMARY.read_init_outputs(), '{"a": "1"}')
 
 if __name__ == "__main__":
     unittest.main()

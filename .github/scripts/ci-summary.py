@@ -7,7 +7,8 @@ Actions API, groups them by build level and writes a "Build Level N Summary"
 section per level to $GITHUB_STEP_SUMMARY.
 
 Inputs (environment):
-  INIT_OUTPUTS       JSON of needs.init.outputs (holds levelN_matrix)
+  INIT_OUTPUTS_FILE  path to the JSON of needs.init.outputs (holds levelN_matrix)
+  INIT_OUTPUTS       the same JSON inline, used when INIT_OUTPUTS_FILE is unset
   GITHUB_TOKEN       token with actions: read
   GITHUB_REPOSITORY  owner/repo
   GITHUB_RUN_ID      the run to summarize
@@ -153,8 +154,17 @@ def fetch_jobs() -> list[dict[str, Any]]:
         page += 1
 
 
+def read_init_outputs() -> str:
+    """Return the init outputs JSON, from a file when one is given."""
+    path = os.environ.get("INIT_OUTPUTS_FILE")
+    if path:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read()
+    return os.environ.get("INIT_OUTPUTS", "")
+
+
 def main() -> int:
-    levels = level_matrices(json.loads(os.environ.get("INIT_OUTPUTS") or "{}"))
+    levels = level_matrices(json.loads(read_init_outputs() or "{}"))
     text = render(levels, fetch_jobs())
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
