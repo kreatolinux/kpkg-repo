@@ -1,11 +1,11 @@
 name: "gstreamer"
-version: "1.28.9"
+version: "1.28.10"
 release: "2"
 description: "gstreamer"
 sources:
  - "https://gstreamer.freedesktop.org/src/gstreamer/gstreamer-${version}.tar.xz"
 sha256sum:
- - "6dbf744f583131a34845cc641e803843766a9ba80ce00378a9043fd6d8d5fb38"
+ - "041320e1889a998af84084546dbc4028d977727c4b9e247e67b6716dc0e597f8"
 depends:
  - "glib"
 build_depends:

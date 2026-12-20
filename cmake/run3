@@ -1,11 +1,11 @@
 name: "cmake"
-version: "4.5.1"
+version: "4.5.2"
 release: "2"
 description: "CMake package contains a modern toolset used for generating Makefiles."
 sources:
   - "https://cmake.org/files/v${version.split('.')[0:2].join('.')}/cmake-$version.tar.gz"
 sha256sum:
-  - "a79bf33cbe05686fdf79c2bbbcfe5e8e62ad16d3d540fa737cbedfeed41fb69e"
+  - "643d30d1e939eaf827a9a8c4f1ec3ff67c2f6df9f8b90dc523f2c37eb545a2a7"
 depends:
   - "expat"
   - "libuv"

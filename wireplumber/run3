@@ -1,11 +1,11 @@
 name: "wireplumber"
-version: "0.5.19"
+version: "0.5.21"
 release: "1"
 description: "Session / policy manager implementation for PipeWire"
 sources:
  - "https://gitlab.freedesktop.org/pipewire/wireplumber/-/archive/${version}/wireplumber-${version}.tar.gz"
 sha256sum:
- - "f9454eae3a5a6ca903c05ead2a7e47d7d3957fb0ffac3ebb11d92842603ae80f"
+ - "163f8e49725a1d442c7223799fad4764b1e07b18fd8218d6a4f9b2ac3096f844"
 depends:
  - "pipewire"
 build_depends:

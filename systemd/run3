@@ -1,11 +1,11 @@
 name: "systemd"
-version: "262.2"
+version: "263"
 release: "9"
 description: "The systemd System and Service Manager"
 sources:
   - "https://github.com/systemd/systemd/archive/refs/tags/v$version.tar.gz"
 sha256sum:
-  - "116432ee9dce9bfef4c7da7963c6de41899ab44197f2876ee99545707a5c7c1f"
+  - "0749f85aab882f95d0125077682276e4b3553af9e818ac10a8e16844f46c6851"
 depends:
   - "linux-pam"
   - "gperf"

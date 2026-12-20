@@ -1,11 +1,11 @@
 name: "eudev"
-version: "3.3.0"
+version: "3.3.2"
 release: "1"
 description: "Fork of systemd with the aim of making udev init-independent"
 sources:
  - "https://github.com/eudev-project/eudev/releases/download/v${version}/eudev-${version}.tar.gz"
 sha256sum:
- - "8fba6e4f49ea4b1938828a3c2e7cc48874816c68621386e527076b6477f5d6ef"
+ - "ccd413076d331ca0e59a33e6f0e1613fba117af7d8a27d34530e88825ba24579"
 depends:
  - "gperf"
  - "kmod"
