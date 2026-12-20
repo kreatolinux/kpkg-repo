@@ -1,11 +1,11 @@
 name: "udisks"
-version: "2.12.0"
+version: "2.12.1"
 release: "2"
 description: "udisks"
 sources:
  - "https://github.com/storaged-project/udisks/releases/download/udisks-${version}/udisks-${version}.tar.bz2"
 sha256sum:
- - "dd709167fddf07b14f8175dbb3ab0c372147f66b437cc2341a9f97d79303c71f"
+ - "8ce6fec464c309d6413869b19bc7bc6e80491c36c9a7cb0bd03332712d5d2381"
 depends:
  - "util-linux"
  - "libatasmart"

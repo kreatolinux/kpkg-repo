@@ -1,11 +1,11 @@
 name: "libinput"
-version: "1.32.0"
+version: "1.33.1"
 release: "3"
 description: "Library that handles input devices"
 sources:
   - "https://gitlab.freedesktop.org/libinput/libinput/-/archive/$version/libinput-$version.tar.gz"
 sha256sum:
-  - "7dd6c1ca964c86eb6810ccd6639cda634e68bdca43bf3afec39e94e942fac8d4"
+  - "53639c9cfb7b7d8f61fa9e8e15b741eae8d224e3b819d7aa9ebfd6efda1fec98"
 depends:
   - "libevdev"
   - "mtdev"

@@ -1,11 +1,11 @@
 name: "simdutf"
-version: "9.5.0"
+version: "9.6.0"
 release: "1"
 description: "Fast Unicode validation and transcoding library"
 sources:
  - "https://github.com/simdutf/simdutf/archive/refs/tags/v${version}.tar.gz"
 sha256sum:
- - "833a71de6224a3370e7116af1a2c2e666a6a9efe63c41198e6197f7e047674b3"
+ - "ed3d1a58a617bd377ee146bc55aed914cd87c6cecfffa2304ba34717199ca276"
 build_depends:
  - "cmake"
  - "ninja"

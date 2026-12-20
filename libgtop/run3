@@ -1,11 +1,11 @@
 name: "libgtop"
-version: "2.41.4"
+version: "2.41.5"
 release: "1"
 description: "libgtop"
 sources:
  - "https://download.gnome.org/sources/libgtop/2.41/libgtop-${version}.tar.xz"
 sha256sum:
- - "d3c18158549218835a00517d9c454a2de825ac7808efe84101a8b7e2a8ab6663"
+ - "e23e58345c8cd4db99138ca4fd68ea9030f8f68f74cca9d5a88dd480e5d42482"
 depends:
  - "glib"
  - "libxau"

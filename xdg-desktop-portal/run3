@@ -1,11 +1,11 @@
 name: "xdg-desktop-portal"
-version: "1.22.1"
+version: "1.22.2"
 release: "2"
 description: "A portal frontend service for Flatpak and possibly other desktop containment frameworks"
 sources:
  - "https://github.com/flatpak/xdg-desktop-portal/releases/download/${version}/xdg-desktop-portal-${version}.tar.xz"
 sha256sum:
- - "d4879ddb3d65ff1a8f19187497e6f13dc5d267bcac404a5d501218be355753d3"
+ - "f2e13b816eccca84d3986fc4cd7fd64234fdd2a2d13b45f76e6ccde30a257473"
 depends:
  - "glib"
  - "flatpak"

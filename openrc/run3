@@ -1,11 +1,11 @@
 name: "openrc"
-version: "0.64.1"
+version: "0.64.4"
 release: "1"
 description: "The OpenRC init system"
 sources:
  - "https://github.com/OpenRC/openrc/archive/refs/tags/${version}.tar.gz"
 sha256sum:
- - "56d6d24c7fd2ca15d1abd1fb82ce5430629a71acb2c3fa12760300243dbd0baa"
+ - "98248166607003d06ecb8d323d2f2da3e29d90fad39b1ffa4799a9e3eb87205c"
 build_depends:
  - "ninja"
  - "meson"
